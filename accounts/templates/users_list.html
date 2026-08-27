@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load static %}
+
+
+{% block content %}
+<div class="page-panel tilt-card reveal-up">
+    <div class="panel-heading">
+        <span class="eyebrow">
+            welcome to user list
+        </span>
+{% if messages %}
+{% for message in messages  %}
+  <div class="alert alert-success">{{message}}</div>
+{% endfor %}
+  
+{% endif %}
+</div>
+  <div class="table-shell">
+   <table class="table table-hover align-middle modern-table">
+
+            <thead>
+                <tr>
+                    <th>username</th>
+                    <th>first name</th>
+                    <th>last name</th>
+                    <th>Email</th>
+                  
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>
+                        <span class="name-cell"><i class="bi bi-person-circle"></i>{{ user.username }}</span>
+                    </td>
+                    <td>{{ user.first_name }}</td>
+                    <td><span class="subject-pill">{{ user.last_name }}</span></td>
+                    <td>{{ user.email }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8">
+                        <div class="empty-state">
+                            <i class="bi bi-search-heart"></i>
+                            <span>هیچ دیتای مربوط به جستجو پیدا نشد</span>
+                            <span>س</span>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock content %}

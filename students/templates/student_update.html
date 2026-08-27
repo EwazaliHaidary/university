@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="form-panel tilt-card reveal-up">
+    <div class="form-hero">
+        <span class="icon-bubble icon-bubble-lg"><i class="bi bi-person-add"></i></span>
+    </div>
+
+    <form method="POST" class="sport-form">
+        {% csrf_token %}
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">اسم</label>
+                {{form.name}}
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">ولد</label>
+                {{form.father_name}}
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">تخلص</label>
+                {{form.last_name}}
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">ایمیل</label>
+                {{form.email}}
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">شماره تماس</label>
+                {{form.phone}}
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">آدرس</label>
+                {{form.address}}
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">تاریخ تولد</label>
+                {{form.DOB}}
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">فیس</label>
+                {{form.fees}}
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-sport shimmer-btn">
+                <i class="bi bi-save me-2">ویرایش اطلاعات</i> 
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock content %}

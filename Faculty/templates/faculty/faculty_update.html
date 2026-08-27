@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <form method="POST">
+    {% csrf_token %}
+    <div class="form-panel titl-card reveal-up">
+        <div class="form-hero">
+        <div class="panel-heading">به صفحه ویرایش دانشکده خوش آمدید </div>
+        <i class="bi bi-house-add-fill"></i>
+    </div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            
+            <div class="mb-2">
+            <label for="name" class="form-label">name</label>
+             {{form.name}}
+
+            {% if form.name.errors %}
+                <div class="alert alert-warning">{{form.name.errors}}</div>
+              
+            {% endif %}
+            </div>
+
+            <div class="mb-2">
+            <label for="code" class="form-label">code</label>
+            {{form.code}}
+                {% if form.code.errors %}
+                  <div class="alert alert-warning ">{{form.code.errors}}</div>
+                {% endif %}
+            
+            </div>
+
+            <div class="mb-2">
+            <label for="name" class="form-label">description</label>
+            {{form.description}}
+            </div>
+
+        </div>
+
+        <div class="col-md-6">
+            <div class="mb-2">
+                <label for="teacher" class="form-label"> رئیس دانشکده</label>
+                {{form.Dean}}
+
+                {% if form.Dean.errors %}
+                  <div class="alert alert-warning">{{form.Dean.errors}}</div>
+                {% endif %}
+            </div>
+            <div class="mb-2">
+                <label for="teacher" class="form-label"> سال تأسیس</label>
+                {{form.Established_year}}
+            </div>
+            <div class="mb-2">
+                <label for="teacher" class="form-label">وضعیت</label>
+                {{form.status}}
+            </div>
+
+            <div class="mb-2">
+                <button type="submit" class="btn btn-success bi bi-save2 form-control"></button>
+            </div>
+        </div>
+    </div>
+  </form>
+  </div> 
+{% endblock content %}

@@ -1,0 +1,156 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'bootstrap/bootstrap-icons.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/sty.css' %}">
+    <title>
+        {% block title %}
+            سیستم مدیریت استادان و محصلان
+        {% endblock title %}
+    </title>
+</head>
+<body>
+    <div class="app-bg" aria-hidden="true">
+        <span class="field-line field-line-one"></span>
+        <span class="field-line field-line-two"></span>
+        <span class="futsal-ball"></span>
+        <span class="floating-icon floating-icon-one"><i class="bi bi-trophy-fill"></i></span>
+        <span class="floating-icon floating-icon-two"><i class="bi bi-lightning-charge-fill"></i></span>
+        <span class="floating-icon floating-icon-three"><i class="bi bi-stars"></i></span>
+    </div>
+
+    <div class="site-shell">
+        <header class="topbar">
+            <nav class="navbar navbar-expand-lg navbar-dark">
+                <div class="container-fluid px-0">
+                    <a class="navbar-brand brand-lockup" href="{% url 'teacher_list' %}">
+                        <span class="brand-mark"><i class="bi bi-dribbble"></i></span>
+                        <span>به سیستم مدیریتی خوش آمدید</span>
+                    </a>
+                    <br>
+                   <div class=" bi bi-person text-light ">&nbsp; &nbsp;{{request.user.username}}&nbsp; &nbsp;</div>
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation" aria-controls="mainNavigation" aria-expanded="false" aria-label="Toggle navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                    <div class="collapse navbar-collapse" id="mainNavigation">
+                        <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+                            <li class="nav-item dropdown">
+                                <button class="nav-link dropdown-toggle" type="button" id="teacherDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-person-workspace me-1"></i>منابع بشری
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="teacherDropdown">
+                                    <li><a class="dropdown-item" href="{% url 'teacher_list' %}"><i class="bi bi-list-check me-2"></i>لیست استادها</a></li>
+                                    {% if perms.teacher.add_teacher %}
+                                      
+                                    <li><a class="dropdown-item" href="{% url 'add_teacher' %}"><i class="bi bi-person-plus me-2"></i>افزودن استاد</a></li>
+                                    {% endif %}
+                                    
+                                    {% if perms.students.view_student %}
+                                    <li><a class="dropdown-item" href="{% url 'student_list' %}"><i class="bi bi-list-ul me-2"></i>لیست محصلان</a></li>
+                                    {% endif %}
+
+                                    {% if perms.students.add_student %}
+                                            <li><a class="dropdown-item" href="{% url 'student_add' %}"><i class="bi bi-person-add me-2"></i>افزودن محصل</a></li>
+                                    {% endif %}
+
+                                     <li><a class="dropdown-item" href="{% url 'employee_list' %}"><i class="bi bi-list-ul me-2"></i>لیست کارمندان</a></li>
+                                    {% if perms.Employee.add_employee %}
+                                    <li><a class="dropdown-item" href="{% url 'employee_add' %}"><i class="bi bi-person-add me-2"></i>افزودن کارمند</a></li>                                      
+                                    {% endif %}
+
+                                </ul>
+                            </li>
+
+                           
+                            <li class="nav-item dropdown">
+                                <button class="nav-link dropdown-toggle" type="button" id="financeDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-coin me-1"></i>بخش مالی
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="financeDropdown">
+                                    {% if perms.Fanance.view_finance %}
+                                    <li><a class="dropdown-item" href="{% url 'teacher_salary_list'%}"><i class="bi bi-list-ul me-2"></i> لیست معاشات استادان</a></li>                                      
+                                    {% endif %}
+
+                                    {% if perms.Finance.add_finance %}
+                                    <li><a class="dropdown-item" href="{% url 'teacher_salary_add'%}"><i class="bi bi-cash-coin me-2"></i>افزودن معاش جدید</a></li>                                      
+                                    {% endif %}
+                                </ul>
+                            </li>
+
+
+                            <li class="nav-item dropdown">
+                                <button class="nav-link dropdown-toggle" type="button" id="facultyDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-house me-1"></i>دانشکده
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="facultyDropdown">
+                                    {% if perms.accounts.add_account %}
+                                    <li><a class="dropdown-item" href="{% url 'faculty_add'%}"><i class="bi bi-house-check me-2"></i> اضافه کردن دانشکده</a></li>                                      
+                                    {% endif %}
+
+                                    
+                                    {% if perms.accounts.view_faculty %}
+                                    <li><a class="dropdown-item" href="{% url 'faculty_list'%}"><i class="bi bi-house-fill me-2"></i>لیست دانشکده ها</a></li>                                      
+                                    {% endif %}
+                                </ul>
+                            </li>
+
+                            
+                            <li class="nav-item dropdown">
+                                <button class="nav-link dropdown-toggle" type="button" id="settingDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-person-add me-1"></i>تنظیمات
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="settingDropdown">
+                                    {% if perms.accounts.add_account %}
+                                    <li><a class="dropdown-item" href="{% url 'create_user'%}"><i class="bi bi-person-fill-add me-2"></i> اضافه کردن یوزر</a></li>                                      
+                                    {% endif %}
+
+                                    {% if perms.accounts.view_account %}
+                                    <li><a class="dropdown-item" href="{% url 'user_list'%}"><i class="bi bi-people-fill me-2"></i>لیست یوزر ها</a></li>                                      
+                                    {% endif %}
+                                </ul>
+                            </li>
+
+                        </ul>
+                    </div>
+                </div>
+            </nav>
+        </header>
+
+        <main class="main-wrap">
+            <div class="container-fluid">
+                <div class="row g-4">
+                    <aside class="col-xl-3 col-lg-3">
+                        <div class="side-panel tilt-card">
+                            <div class="side-panel-header">
+                                <span class="icon-bubble"><i class="bi bi-grid-1x2-fill"></i></span>
+                                <h2>ساید بار</h2>
+                            </div>
+                            <ul class="side-nav">
+                                <li><a href="{% url 'teacher_list' %}"><i class="bi bi-person-workspace"></i><span>استادها</span></a></li>
+                                <li><a href="{% url 'student_list' %}"><i class="bi bi-mortarboard"></i><span>محصلان</span></a></li>
+                                <li><a href="{% url 'employee_list' %}"><i class="bi bi-people-fill"></i><span>کارمندان</span></a></li>
+                            </ul>
+                        </div>
+                    </aside>
+                    <section class="col-xl-9 col-lg-9">
+                        {% block content %}
+                        {% endblock content %}
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <footer class="site-footer">
+            <p>Â© 2026 My Website. All rights reserved.</p>
+            <h3 class="login  float-end bi bi-door-open-fill"><a href="{% url 'logout' %}" style="text-decoration: none;" class="d-inline-block">logout</a></h3>
+        </footer>
+    </div>
+
+    <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+</body>
+</html>

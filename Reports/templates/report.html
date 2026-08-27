@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+
+<div class="container mt-3">
+  <h2>filters or search for report</h2>
+  <form method="get">
+    <div class="row">
+      <div class="col">
+        <input type="number" class="form-control" placeholder="Enter month" name="month">
+      </div>
+      <div class="col">
+        <input type="number" class="form-control" placeholder="Enter year" name="year">
+      </div>
+      <div class="col">
+      <select name="teacher" id="">
+        <option value="">همه استادان</option>
+        {% for teachers  in teacher  %}
+          <option value="{{teachers.id}}">{{teachers.name}}</option>
+        {% endfor %}
+
+      </select>
+       <button type="submit">Search</button>
+      </div>
+       <div class="col">
+       
+      </div>
+  </form>
+
+
+
+ <table border="1px" class="m-3 p-4">
+    <tr>
+        <th> teacher</th>
+        <th>year</th>
+        <th>month</th>
+        <th>amount</th>
+    </tr>
+
+    {% for salar in salary  %}
+      <tr>
+        <td>{{salar.teacher}}</td>
+        <td>{{salar.year}}</td>
+        <td>{{salar.month}}</td>
+        <td>{{salar.amount}}</td>
+      </tr>
+    {% endfor %}
+</table>
+
+{% if total_salary  %}
+<h3>total salary : {{total_salary}}</h3>
+  
+{% else %}
+  <h2 class="bg-warning-subtle m-2 p-2">we couldn't find any salary</h2>
+{% endif %}
+
+</div>
+</div>
+
+{% endblock content %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+
+    <div class="bg-light-subtle shadow-lg p-4 bi bi-person-fill-add tab-pane">
+        {% if messages %}
+          {% for message  in messages  %}
+            <div class="alert alert-{{message.tag}}">{{message}}</div>
+          {% endfor %}
+        {% endif %}
+   <form method="POST">
+    {% csrf_token %}
+    <div class="row">
+        <div class="col-lg-6 col-md-6 col-xl-6 col-sm-12">
+            <div class="mb-3">
+                <label for="username" class="form-label">username </label>
+                <input type="text" id="username" name="username" class="form-control" placeholder="Enter your username">
+            </div>
+              <div class="mb-3"> 
+                <label for="password" class="form-label">password</label>         
+                <input type="password" id="password" name="password" class="form-control" placeholder="Enter your password">
+            </div>  
+
+            <div class="mb-3">
+                <label for="first_name" class="form-label">first name</label>
+                <input type="text" id="first_name" name="first_name" class="form-control"placeholder="Enter your first name">
+            </div>    
+        </div>
+
+        <div class="col-lg-6 col-md-6 col-xl-6 col-sm-12">
+                
+            <div class="mb-3">
+                <label for="last_name" class="form-label">last name</label>
+                <input type="text" id="last_name" name="last_name" class="form-control" placeholder="Enter your last name">
+            </div>
+
+             <div class="mb-3">
+                <label for="email" class="form-label ">Email</label>
+                <input type="email" id="email" name="email" class="form-control" placeholder="Enter your Email">
+            </div>
+
+            <div class="mb-3">
+                <label for="group" class="form-label">
+                    group
+                </label>
+                <select name="group" id="group" class="form-select">
+                    {% for group in groups  %}
+                      <option value="{{group.id}}">{{group.name}}</option>
+                    {% endfor %}
+                    
+                </select>
+            </div>
+
+         <button type="submit" class="btn btn-primary">
+        Save
+         </button>
+
+        </div>
+    </div>
+
+
+    
+</form>
+</div>
+
+{% endblock content %}

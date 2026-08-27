@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+ <h3> آیا میخواهی <br>
+    {{teacher.name}} <br>
+     را حذف کنی</h3>
+
+<form method="POST">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">
+       بلی، حذف کن
+    </button>
+        <a href="{%url 'teacher_list'%}" class="btn btn-secondary">لغو</a>
+
+</form> 
+{% endblock content %}

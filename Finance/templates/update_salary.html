@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="form-panel tilt-card reveal-up">
+    <div class="form-hero">
+        <span class="icon-bubble icon-bubble-lg"><i class="bi bi-person-add"></i></span>
+    </div>
+
+    <form method="POST" class="sport-form">
+        {% csrf_token %}
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">استاد</label>
+                {{form.teacher}}
+                {{form.teacher.errors}}
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">مقدار معاش</label>
+                 {{form.amount}}
+                {% if form.amount.errors %}
+                 
+                <div class="alert alert-danger">
+                {{form.amount.errors}}
+                </div>
+                {% endif %}
+                
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">ماه</label>
+                {{form.month}}
+                {{form.month.errors}}
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">سال</label>
+                {{form.year}}
+                
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {{form.non_field_errors}}
+                </div>
+                  
+                {% endif %}
+                
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">تاریخ پرداخت</label>
+                {{form.pay_date}}
+                {{form.pay_date.errors}}
+            </div>
+
+        
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-sport shimmer-btn">
+                <i class="bi bi-save me-2"></i> ذخیره
+            </button>
+        </div>
+        </div>
+    </form>
+</div>
+{% endblock content %}

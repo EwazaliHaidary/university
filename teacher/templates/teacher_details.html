@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="profile-layout reveal-up">
+    <section class="profile-card tilt-card">
+        <div class="profile-top">
+            <div class="avatar-ring">
+                {% if teacher.photo %}
+                    <img src="{{ teacher.photo.url }}" alt="{{ teacher.name|default:'کاربر' }}" class="profile-avatar">
+                {% else %}
+                    {% firstof teacher.name "کاربر" as avatar_name %}
+                    <span class="avatar-fallback">{{ avatar_name|slice:":1" }}</span>
+                {% endif %}
+            </div>
+            <div class="profile-title">
+                <h2>{{ teacher.name|default:'کاربر' }}</h2>
+                <p>{{ teacher.last_name|default:'"-"' }}</p>
+                <a href="mailto:{{ teacher.email }}" class="btn btn-sport shimmer-btn">
+                    <i class="bi bi-envelope-at me-2"></i>ارسال پیام
+                </a>
+            </div>
+        </div>
+
+        <div class="info-grid">
+            <div class="info-item">
+                <span class="info-icon"><i class="bi bi-geo-alt-fill"></i></span>
+                <div>
+                    <strong>آدرس:</strong>
+                    <p>{{ teacher.address|default:'آدرس در دسترس نیست' }}</p>
+                </div>
+            </div>
+            <div class="info-item">
+                <span class="info-icon"><i class="bi bi-telephone-fill"></i></span>
+                <div>
+                    <strong>تلفن:</strong>
+                    <p>{{ teacher.phone|default:'تلفن در دسترس نیست' }}</p>
+                </div>
+            </div>
+            <div class="info-item">
+                <span class="info-icon"><i class="bi bi-calendar-event-fill"></i></span>
+                <div>
+                    <strong>عضویت:</strong>
+                    <p>{{ teacher.date_joined|date:'Y/m/d' }}</p>
+                </div>
+            </div>
+            <div class="info-item">
+                <span class="info-icon"><i class="bi bi-globe-central-south-asia"></i></span>
+                <div>
+                    <strong>ایمیل:</strong>
+                    <p>{{ teacher.email|default:'example@gmail.com' }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="profile-section">
+            <h5><i class="bi bi-person-vcard me-2"></i>آدرس فعلی</h5>
+            <p>{{ teacher.current_address|default:'آدرس در دسترس نیست' }}</p>
+        </div>
+
+        <div class="profile-section">
+            <h5><i class="bi bi-person-vcard me-2"></i>معاش</h5>
+            <p>{{ teacher.salary|default:'معاش در دسترس نیست' }}</p>
+        </div>
+
+        <!-- <div class="profile-section">
+            <h5><i class="bi bi-code-square me-2"></i>مهارت‌ها</h5>
+            <div class="skill-cloud">
+                {% if user_profile.skills %}
+                    {% for skill in user_profile.skills_list %}
+                        <span class="skill-tag">{{ skill }}</span>
+                    {% endfor %}
+                {% else %}
+                    <span class="skill-tag">Python/Django</span>
+                    <span class="skill-tag">JavaScript</span>
+                    <span class="skill-tag">React</span>
+                    <span class="skill-tag">Bootstrap</span>
+                    <span class="skill-tag">Three.js</span>
+                {% endif %}
+            </div>
+        </div> -->
+
+        <div class="social-row">
+            <a href="#" class="social-link"><i class="bi bi-linkedin"></i></a>
+            <a href="#" class="social-link"><i class="bi bi-github"></i></a>
+            <a href="#" class="social-link"><i class="bi bi-instagram"></i></a>
+            <a href="#" class="social-link"><i class="bi bi-twitter-x"></i></a>
+            <a href="#" class="social-link"><i class="bi bi-telegram"></i></a>
+        </div>
+    </section>
+</div>
+{% endblock content %}

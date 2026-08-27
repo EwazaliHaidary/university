@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="profile-layout reveal-up">
+    <section class="profile-card tilt-card">
+        <div class="profile-top">
+            <div class="avatar-ring">
+                {% if employee.photo %}
+                    <img src="{{ employee.photo.url }}" alt="{{ employee.name|default:'کاربر' }}" class="profile-avatar">
+                {% else %}
+                    {% firstof employee.name "کاربر" as avatar_name %}
+                    <span class="avatar-fallback">{{ avatar_name|slice:":1" }}</span>
+                {% endif %}
+            </div>
+            <div class="profile-title">
+                <h2>{{ employee.name|default:'کاربر' }}</h2>
+                <p>{{ employee.last_name|default:'"-"' }}</p>
+                <a href="mailto:{{ employee.email }}" class="btn btn-sport shimmer-btn">
+                    <i class="bi bi-envelope-at me-2"></i>ارسال پیام
+                </a>
+            </div>
+        </div>
+
+        <div class="info-grid">
+            <div class="info-item">
+                <span class="info-icon"><i class="bi bi-geo-alt-fill"></i></span>
+                <div>
+                    <strong>آدرس:</strong>
+                    <p>{{ employee.old_address|default:'آدرس در دسترس نیست' }}</p>
+                </div>
+            </div>
+            <div class="info-item">
+                <span class="info-icon"><i class="bi bi-telephone-fill"></i></span>
+                <div>
+                    <strong>تلفن:</strong>
+                    <p>{{ employee.phone|default:'تلفن در دسترس نیست' }}</p>
+                </div>
+            </div>
+            <div class="info-item">
+                <span class="info-icon"><i class="bi bi-calendar-event-fill"></i></span>
+                <div>
+                    <strong>عضویت:</strong>
+                    <p>{{ employee.date_joined|date:'Y/m/d' }}</p>
+                </div>
+            </div>
+            <div class="info-item">
+                <span class="info-icon"><i class="bi bi-globe-central-south-asia"></i></span>
+                <div>
+                    <strong>ایمیل:</strong>
+                    <p>{{ employee.email|default:'example@gmail.com' }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="profile-section">
+            <h5><i class="bi bi-person-vcard me-2"></i>آدرس فعلی</h5>
+            <p>{{ employee.current_address|default:'آدرس در دسترس نیست' }}</p>
+        </div>
+        <div class="profile-section">
+            <h5><i class="bi bi-person-vcard me-2"></i>تاریخ تولد</h5>
+            <p>{{ employee.DOB|default:'تاریخ تولد  در دسترس نیست' }}</p>
+        </div>
+
+    
+
+    
+        <div class="social-row">
+            <a href="#" class="social-link"><i class="bi bi-linkedin"></i></a>
+            <a href="#" class="social-link"><i class="bi bi-github"></i></a>
+            <a href="#" class="social-link"><i class="bi bi-instagram"></i></a>
+            <a href="#" class="social-link"><i class="bi bi-twitter-x"></i></a>
+            <a href="#" class="social-link"><i class="bi bi-telegram"></i></a>
+        </div>
+    </section>
+</div>
+{% endblock content %}

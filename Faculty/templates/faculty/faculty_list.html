@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<div class="">
+    <div class="page-heading">
+        <div>
+            <span class="eyebrow"><i class="bi bi-person-workspace me-2"></i>facultys</span>
+            <h2>به لیست از دانشکده ها خوش آمدید</h2>
+            {% if messages %}
+                {% for message in messages %}
+              <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+              </div>
+               {% endfor %}
+         {% endif %}
+        </div>
+        <div class="stat-chip">
+            <i class="bi bi-people-fill"></i>
+            <span>تعداد دانشکده ها: {{faculty.count}}</span>
+        </div>
+    </div>
+
+    <form method="get" class="search-bar">
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="search" class="form-control" name="search" placeholder="search by name, code, dean">
+            <button class="btn btn-sport shimmer-btn" type="submit">
+                <i class="bi bi-search me-1"></i>search
+            </button>
+        </div>
+    </form>
+
+    <div class="table-shell">
+        <table class="table table-hover align-middle modern-table">
+            <thead>
+                <tr>
+                    <th>اسم</th>
+                    <th>کد</th>
+                    <th>رئیس دانشکده</th>
+                    <th>توضیحات</th>
+                    <th>تاریخ ساخت</th>
+                    
+                  
+                    {% if perms.faculty.change_faculty %}
+                      <th>ویرایش</th>
+                    {% endif %}
+                    {% if perms.faculty.delete_faculty %}
+                       <th>حذف</th>
+                    {% endif %}
+                   
+                </tr>
+            </thead>
+            <tbody>
+                {% for faculty in page_obj %}
+                <tr>
+                    <td>
+                        <span class="name-cell"><i class="bi bi-person-circle"></i>{{ faculty.name }}</span>
+                    </td>
+                    <td>{{ faculty.code }}</td>
+                    <td><span class="subject-pill">{{ faculty.Dean }}</span></td>
+                    <td>{{ faculty.description }}</td>
+                    <td>{{ faculty.Established_year }}</td>
+
+                   
+                    {% if perms.faculty.change_faculty %}
+                        <td>
+                            <a class="action-link" href="{%url 'faculty_update' faculty.id%}">
+                                <i class="bi bi-pencil-square"></i>ویرایش
+                            </a>
+                         </td>
+                    {% endif %}
+                  
+                         {% if perms.faculty.delete_faculty %}
+                           <td>
+                              <a class="action-link" href="{%url 'faculty_delete' faculty.id%}">
+                                  <i class="bi bi-eraser-fill"></i>حذف
+                              </a>
+                           </td>
+                         {% endif %}
+                    
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8">
+                        <div class="empty-state">
+                            <i class="bi bi-search-heart"></i>
+                            <span>هیچ دیتای مربوط به جستجو پیدا نشد</span>
+                            <span>س</span>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+      <div class="container mt-3">
+  <ul class="pagination">
+    
+    <!-- دکمه قبلی -->
+    {% if page_obj.has_previous %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.previous_page_number }}">قبلی</a>
+      </li>
+    {% else %}
+      <li class="page-item disabled">
+        <span class="page-link">قبلی</span>
+      </li>
+    {% endif %}
+
+    <!-- نمایش صفحات -->
+    {% for num in page_obj.paginator.page_range %}
+      {% if page_obj.number == num %}
+        <li class="page-item active">
+          <span class="page-link">{{ num }}</span>
+        </li>
+      {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+        </li>
+      {% endif %}
+    {% endfor %}
+
+    <!-- دکمه بعدی -->
+    {% if page_obj.has_next %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.next_page_number }}">بعدی</a>
+      </li>
+    {% else %}
+      <li class="page-item disabled">
+        <span class="page-link">بعدی</span>
+      </li>
+    {% endif %}
+
+  </ul>
+</div>
+    </div>
+</div>
+{% endblock %}

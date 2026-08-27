@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="form-panel tilt-card reveal-up">
+    <div class="form-hero">
+        <span class="icon-bubble icon-bubble-lg"><i class="bi bi-person-plus-fill"></i></span>
+        <h2>ثبت کارمند جدید</h2>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="sport-form">
+        {% csrf_token %}
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">اسم</label>
+                {{form.name}}
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">تخلص </label>
+                {{form.last_name}}
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">آدرس قبلی</label>
+                {{form.old_address}}
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">آدرس فعلی</label>
+                {{form.current_address}}
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">تاریخ تولد</label>
+                {{form.DOB}}
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">شماره تماس</label>
+                {{form.phone}}
+
+                {% if form.phone.errors %}
+                    <div class="text-danger">
+                        {{form.phone.errors}}
+                    </div>
+                {% endif %}
+                
+            </div>
+
+           <div class="col-md-6">
+                <label class="form-label">ایمیل</label>
+                {{form.email}}
+            </div> 
+
+
+            <div class="col-md-6">
+                <label class="form-label">عکس</label>
+                {{form.photo}}
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-sport shimmer-btn">
+                <i class="bi bi-save me-2"></i>save
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock content %}
