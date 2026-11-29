@@ -1,4 +1,6 @@
 from django import forms
+from school.jalali import use_jalali_fields
+
 from .models import Employee
 
 class EmployeeForm(forms.ModelForm):
@@ -16,6 +18,11 @@ class EmployeeForm(forms.ModelForm):
             'email':forms.EmailInput(attrs={'class':'form-control'}),
             'photo':forms.FileInput(attrs ={'class':'form-control'})
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        use_jalali_fields(self)
+
     def clean_phone(self):
         phone = self.cleaned_data['phone']
 

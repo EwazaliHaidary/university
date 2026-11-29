@@ -1,6 +1,100 @@
 {% extends 'base.html' %}
-{% block content %}<h1>نمای عمومی مکتب</h1>
-<div class="grid">{% if results_count != None %}<div class="card"><span>نتایج نشرشده</span><strong class="stat">{{ results_count }}</strong></div><div class="card"><span>جدول‌های منتظر بررسی</span><strong class="stat">{{ pending_count }}</strong></div><div class="card"><span>شاگردان بدون شمولیت در سال فعال</span><strong class="stat">{{ unenrolled_count }}</strong></div>{% endif %}{% if outstanding != None %}<div class="card"><span>فیس باقی‌مانده (افغانی)</span><strong class="stat">{{ outstanding }}</strong></div>{% endif %}</div>
-{% if classes != None %}<section class="card"><h2>شمولیت در صنف‌ها</h2><div class="table-responsive"><table class="table"><thead><tr><th>سال</th><th>صنف</th><th>تمام شاگردان</th><th>فعال</th></tr></thead><tbody>{% for row in classes %}<tr><td>{{ row.year__name }}</td><td>{{ row.classroom__grade }} {{ row.classroom__section }}</td><td>{{ row.total }}</td><td>{{ row.active }}</td></tr>{% empty %}<tr><td colspan="4">صنف و شمولیت را از بخش ساختار مکتب تنظیم کنید.</td></tr>{% endfor %}</tbody></table></div><h2>خلاصهٔ حاضری</h2>{% for row in attendance_summary %}<p>{{ row.enrollment__year__name }} — {% if row.status == 'absent' %}غایب{% elif row.status == 'present' %}حاضر{% elif row.status == 'late' %}ناوقت{% else %}رخصت{% endif %}: {{ row.total }}</p>{% empty %}<p class="empty">هنوز حاضری ثبت نشده است.</p>{% endfor %}</section>{% endif %}
-{% if perms.school.enter_grades %}<section class="card"><h2>کارهای استاد</h2><p>نمرات و حاضری فقط برای صنف‌ها و مضامین موظف شما قابل ثبت است.</p><a class="btn btn-primary" href="{% url 'school:grade_courses' %}">مضامین موظف من</a></section>{% endif %}
+
+{% block title %}داشبورد | مدیریت مکتب{% endblock %}
+
+{% block content %}
+<section class="dashboard-hero">
+  <div class="dashboard-hero-copy">
+    <span class="dashboard-eyebrow"><i class="bi bi-stars" aria-hidden="true"></i> نمای عمومی امروز</span>
+    <h1>داشبورد مدیریت مکتب</h1>
+    <p>خلاصهٔ وضعیت آموزشی، مالی و فعالیت‌های جاری مکتب را در یک نگاه ببینید.</p>
+  </div>
+  <div class="dashboard-hero-icon" aria-hidden="true"><i class="bi bi-building"></i></div>
+</section>
+
+{% if results_count != None or outstanding != None %}
+<section class="dashboard-grid" aria-label="آمار عمومی">
+  {% if results_count != None %}
+  <article class="card stat-card">
+    <span class="stat-icon" aria-hidden="true"><i class="bi bi-file-earmark-check-fill"></i></span>
+    <span class="stat-copy"><span class="stat-label">نتایج نشرشده</span><strong class="stat">{{ results_count }}</strong></span>
+  </article>
+  <article class="card stat-card">
+    <span class="stat-icon" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
+    <span class="stat-copy"><span class="stat-label">منتظر بررسی</span><strong class="stat">{{ pending_count }}</strong></span>
+  </article>
+  <article class="card stat-card">
+    <span class="stat-icon" aria-hidden="true"><i class="bi bi-person-exclamation"></i></span>
+    <span class="stat-copy"><span class="stat-label">بدون شمولیت فعال</span><strong class="stat">{{ unenrolled_count }}</strong></span>
+  </article>
+  {% endif %}
+  {% if outstanding != None %}
+  <article class="card stat-card">
+    <span class="stat-icon" aria-hidden="true"><i class="bi bi-wallet2"></i></span>
+    <span class="stat-copy"><span class="stat-label">فیس باقی‌مانده (افغانی)</span><strong class="stat">{{ outstanding }}</strong></span>
+  </article>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if classes != None %}
+<section class="page-panel">
+  <div class="content-section-header">
+    <div>
+      <h2>شمولیت در صنف‌ها</h2>
+      <p class="muted mb-0">تعداد تمام شاگردان و شمولیت‌های فعال هر صنف</p>
+    </div>
+    <span class="tag"><i class="bi bi-people-fill ms-1" aria-hidden="true"></i> وضعیت صنف‌ها</span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table">
+      <thead><tr><th>سال</th><th>صنف</th><th>تمام شاگردان</th><th>فعال</th></tr></thead>
+      <tbody>
+        {% for row in classes %}
+        <tr>
+          <td>{{ row.year__name }}</td>
+          <td>{{ row.classroom__grade }} {{ row.classroom__section }}</td>
+          <td>{{ row.total }}</td>
+          <td><span class="tag">{{ row.active }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="empty">صنف و شمولیت را از بخش ساختار مکتب تنظیم کنید.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="content-section-header mt-4">
+    <div>
+      <h2>خلاصهٔ حاضری</h2>
+      <p class="muted mb-0">آخرین آمار ثبت‌شده بر اساس سال تعلیمی و وضعیت</p>
+    </div>
+  </div>
+  <div class="attendance-summary">
+    {% for row in attendance_summary %}
+    <span class="summary-pill">
+      <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+      {{ row.enrollment__year__name }} —
+      {% if row.status == 'absent' %}غایب{% elif row.status == 'present' %}حاضر{% elif row.status == 'late' %}ناوقت{% else %}رخصت{% endif %}:
+      <strong>{{ row.total }}</strong>
+    </span>
+    {% empty %}
+    <p class="empty w-100">هنوز حاضری ثبت نشده است.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if perms.school.enter_grades %}
+<section class="card mt-4">
+  <div class="content-section-header">
+    <div>
+      <h2>کارهای استاد</h2>
+      <p class="muted mb-0">نمرات و حاضری فقط برای صنف‌ها و مضامین موظف شما قابل ثبت است.</p>
+    </div>
+    <a class="btn btn-primary" href="{% url 'school:grade_courses' %}"><i class="bi bi-journal-check ms-1" aria-hidden="true"></i> مضامین موظف من</a>
+  </div>
+</section>
+{% endif %}
 {% endblock %}

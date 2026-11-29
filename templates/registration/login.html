@@ -1,3 +1,66 @@
 {% extends 'base.html' %}
-{% block title %}ورود به مکتب{% endblock %}
-{% block content %}<section class="card login-card"><h1>ورود به سیستم مکتب</h1><p class="muted">با حسابی که مدیریت در اختیار شما گذاشته است وارد شوید.</p><form method="post">{% csrf_token %}{{ form.as_p }}<input type="hidden" name="next" value="{{ next }}"><button class="btn btn-primary">ورود</button></form></section>{% endblock %}
+{% load static %}
+
+{% block title %}ورود به سیستم مدیریت مکتب{% endblock %}
+
+{% block guest_content %}
+<section class="login-scene {% if form.errors %}is-lit{% endif %}" data-login-scene>
+  <button class="lamp-switch" type="button" data-lamp-switch
+          aria-label="روشن کردن چراغ و نمایش فورم ورود"
+          aria-controls="login-panel"
+          aria-pressed="{% if form.errors %}true{% else %}false{% endif %}">
+    <i class="bi bi-lightbulb-fill" aria-hidden="true"></i>
+    <span class="visually-hidden">روشن کردن چراغ</span>
+  </button>
+
+  <section class="login-panel" id="login-panel" aria-labelledby="login-title">
+    <div class="login-brand">
+      <span class="brand-mark" aria-hidden="true"><i class="bi bi-mortarboard-fill"></i></span>
+      <span class="login-brand-copy">
+        <strong>سیستم مدیریت مکتب</strong>
+        <small>محیط امن امور آموزشی و اداری</small>
+      </span>
+    </div>
+
+    <h1 id="login-title">خوش آمدید</h1>
+    <p class="login-intro">برای ادامه، نام کاربری و رمز عبور خود را وارد کنید.</p>
+
+    {% if form.non_field_errors %}
+    <div class="login-error" role="alert">
+      <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+      <span>نام کاربری یا رمز عبور درست نیست. لطفاً دوباره کوشش کنید.</span>
+    </div>
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="login-field">
+        <label for="{{ form.username.id_for_label }}">نام کاربری</label>
+        <div class="login-input-wrap">
+          <i class="bi bi-person-fill" aria-hidden="true"></i>
+          {{ form.username }}
+        </div>
+        {% for error in form.username.errors %}<div class="errorlist" role="alert">{{ error }}</div>{% endfor %}
+      </div>
+
+      <div class="login-field">
+        <label for="{{ form.password.id_for_label }}">رمز عبور</label>
+        <div class="login-input-wrap">
+          <i class="bi bi-lock-fill" aria-hidden="true"></i>
+          {{ form.password }}
+        </div>
+        {% for error in form.password.errors %}<div class="errorlist" role="alert">{{ error }}</div>{% endfor %}
+      </div>
+
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn btn-primary login-submit" type="submit">
+        <span>ورود به سیستم</span><i class="bi bi-arrow-left" aria-hidden="true"></i>
+      </button>
+    </form>
+
+    <p class="login-help"><i class="bi bi-shield-check" aria-hidden="true"></i> دسترسی‌ها بر اساس نقش کاربری شما تنظیم می‌شود.</p>
+  </section>
+</section>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/login.js' %}?v=20261129-2"></script>{% endblock %}

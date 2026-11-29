@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load school_dates %}
 {% load static %}
 {% block content %}
 <div class="">
@@ -60,7 +61,7 @@
                     <td>{{ faculty.code }}</td>
                     <td><span class="subject-pill">{{ faculty.Dean }}</span></td>
                     <td>{{ faculty.description }}</td>
-                    <td>{{ faculty.Established_year }}</td>
+                    <td>{{ faculty.Established_year|shamsi }}</td>
 
                    
                     {% if perms.faculty.change_faculty %}

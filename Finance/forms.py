@@ -1,11 +1,14 @@
 from django import forms
 
+from school.jalali import use_jalali_fields
+
 from .models import MONTH_CHOICES, TeacherSalaries, fee, paingFee
 
 
 class StyledForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        use_jalali_fields(self)
         for field in self.fields.values():
             field.widget.attrs.setdefault('class', 'form-control')
 
@@ -20,8 +23,7 @@ class StudentFees(StyledForm):
     class Meta:
         model = fee
         fields = ['student', 'academic_year', 'total_fee', 'month', 'year', 'pay_date']
-        widgets = {'pay_date': forms.DateTimeInput(attrs={'type': 'datetime-local'}, format='%Y-%m-%dT%H:%M')}
-        help_texts = {'pay_date': 'ورود تاریخ میلادی؛ نمایش تاریخ در سیستم به هجری شمسی است.'}
+        help_texts = {'pay_date': 'تاریخ و ساعت را به تقویم هجری شمسی وارد کنید.'}
 
     def save(self, commit=True):
         self.instance.fees = self.cleaned_data['total_fee']
@@ -36,7 +38,6 @@ class PaymentForm(StyledForm):
     class Meta:
         model = paingFee
         fields = ['amount', 'payment_date', 'note']
-        widgets = {'payment_date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d')}
 
 
 class SalaryFilter(forms.Form):

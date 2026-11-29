@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% load school_dates %}
 {% block content %}
 <div class="card p-4"><h1>{{ employee.name }} {{ employee.last_name }}</h1>
 {% if employee.photo %}<img src="{{ employee.photo.url }}" alt="عکس {{ employee.name }}" style="max-width:160px;max-height:180px;object-fit:contain" class="my-3">{% endif %}
-<dl><dt>شماره تماس</dt><dd dir="ltr">{{ employee.phone }}</dd><dt>ایمیل</dt><dd>{{ employee.email|default:"—" }}</dd><dt>آدرس فعلی</dt><dd>{{ employee.current_address }}</dd><dt>وضعیت</dt><dd>{{ employee.is_active|yesno:"فعال,غیرفعال" }}</dd><dt>تاریخ تولد (میلادی)</dt><dd>{{ employee.DOB|date:"Y-m-d" }}</dd></dl>
+<dl><dt>شماره تماس</dt><dd dir="ltr">{{ employee.phone }}</dd><dt>ایمیل</dt><dd>{{ employee.email|default:"—" }}</dd><dt>آدرس فعلی</dt><dd>{{ employee.current_address }}</dd><dt>وضعیت</dt><dd>{{ employee.is_active|yesno:"فعال,غیرفعال" }}</dd><dt>تاریخ تولد (جلالی)</dt><dd>{{ employee.DOB|shamsi }}</dd></dl>
 <p><a class="btn btn-outline-secondary" href="{% url 'employee_list' %}">بازگشت</a></p></div>
 {% endblock %}

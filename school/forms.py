@@ -1,5 +1,6 @@
 from django import forms
 
+from .jalali import JalaliDateField, use_jalali_fields
 from .models import AcademicYear, Assessment, Classroom, Course, Enrollment, SchoolSettings, Subject, TeacherAssignment, TimetableEntry
 
 SETUP_MODELS = {
@@ -18,12 +19,16 @@ SETUP_MODELS = {
 class SchoolForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        use_jalali_fields(self)
         for field in self.fields.values():
-            if isinstance(field, forms.DateField):
-                field.widget = forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d')
             if isinstance(field, forms.TimeField):
                 field.widget = forms.TimeInput(attrs={'type': 'time'}, format='%H:%M')
-            field.widget.attrs['class'] = 'form-check-input' if isinstance(field, forms.BooleanField) else 'form-control'
+            if isinstance(field, forms.BooleanField):
+                field.widget.attrs['class'] = 'form-check-input'
+            elif field.widget.attrs.get('data-jalali'):
+                field.widget.attrs['class'] = 'form-control jalali-input'
+            else:
+                field.widget.attrs['class'] = 'form-control'
 
 
 class FilterForm(forms.Form):
@@ -39,7 +44,7 @@ class FilterForm(forms.Form):
 
 
 class AttendanceFilterForm(FilterForm):
-    date = forms.DateField(label='تاریخ حاضری (میلادی)', widget=forms.DateInput(attrs={'type': 'date'}))
+    date = JalaliDateField(label='تاریخ حاضری (جلالی)')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -3,6 +3,8 @@ import re
 from django import forms
 from django.core.exceptions import ValidationError
 
+from school.jalali import use_jalali_fields
+
 from .models import Student
 
 
@@ -20,8 +22,9 @@ class StudentForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        use_jalali_fields(self)
         for field in self.fields.values():
-            field.widget.attrs["class"] = "form-control"
+            field.widget.attrs.setdefault("class", "form-control")
 
     def clean_phone(self):
         return validate_phone(self.cleaned_data.get("phone", ""))

@@ -1,5 +1,7 @@
 from django import forms
 from django.core.exceptions import ValidationError
+from school.jalali import use_jalali_fields
+
 from .models import Faculty, Departments
 
 class FacultyForm(forms.ModelForm):
@@ -15,6 +17,10 @@ class FacultyForm(forms.ModelForm):
             'status':forms.CheckboxInput(attrs={'class':'form-checkbox',})
             
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        use_jalali_fields(self)
 
     def clean_name(self):
         name = self.cleaned_data['name']
