@@ -1,20 +1,11 @@
-{% extends 'base.html'%}
-{%load static%}
-
+{% extends "base.html" %}
 {% block content %}
-<h3>
-    آیا میخوای که  <br>
-     {{student.name}} را<br>
-    حذف کنی
-</h3>
-<form method = "POST">
-    {% csrf_token %}
-    <button type="submit" class="btn btn-danger">
-        بلی، حذف میکنم
-    </button>
-
-    <a href="{%url 'student_list'%}" class="btn btn-secondary">
-        لغو کردن
-    </a>
-</form>
-{% endblock content %}
+<div class="card p-4">
+  <h1>غیرفعال کردن شاگرد</h1>
+  <p>آیا {{ student.name }} غیرفعال شود؟ سوابق، نمرات و پرداخت‌ها محفوظ می‌ماند.</p>
+  <form method="post">{% csrf_token %}
+    <button class="btn btn-warning" type="submit">غیرفعال کردن</button>
+    <a class="btn btn-outline-secondary" href="{% url 'student_list' %}">انصراف</a>
+  </form>
+</div>
+{% endblock %}

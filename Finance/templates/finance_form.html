@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-panel">
+  <h1>{{ title }}</h1>
+  {% if charge %}<p>فیس قابل پرداخت: {{ charge.total_fee }} افغانی · پرداخت‌شده: {{ charge.total_paid }} · باقی‌مانده: {{ charge.remaining }}</p>{% endif %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+    <div class="mb-3">
+      {{ field.label_tag }} {{ field }}
+      {% if field.help_text %}<small class="text-muted">{{ field.help_text }}</small>{% endif %}
+      {{ field.errors }}
+    </div>
+    {% endfor %}
+    <button class="btn btn-primary" type="submit">ثبت</button>
+  </form>
+</section>
+{% endblock %}

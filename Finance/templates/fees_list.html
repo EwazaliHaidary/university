@@ -1,112 +1,24 @@
-{% extends "base.html" %}
-{% load static %}
-
+{% extends 'base.html' %}
 {% block content %}
- <div class="page-panel tilt-card reveal-up">
-    <div class="page-heading">
-        <div>
-            <span class="eyebrow"><i class="bi bi-mortarboard me-2"></i>Students</span>
-            <h2>به لیست از معاشات استادان خوش آمدید</h2>
-        </div>
-
-        <!-- <div class="stat-chip">
-            <i class="bi bi-people-fill"></i>
-            <span>تعداد فیس شاگردان :     {{seek_page.paginator.count}}  </span>
-        </div> -->
-    </div>
-    {% if messages %}
-      {% for message in messages  %}
-        <div class="alert alert-success">{{message}}</div>
-      {% endfor %}
-    {% endif %}
-    
-    <!-- <form method="get" class="search-bar">
-        <div class="input-group">
-            <span class="input-group-text"><i class="bi bi-search"></i></span>
-            <input type="search" class="form-control" name="search" placeholder="search by name, father name, last name and phone ">
-            <button class="btn btn-sport shimmer-btn" type="submit">
-                <i class="bi bi-search me-1"></i>Search
-            </button>
-        </div>
-    </form> -->
-
-    <div class="table-shell">
-        <table class="table table-hover align-middle modern-table">
-            <thead>
-                <tr>
-                    <th>اسم</th>
-                    <th>ماه</th>
-                    <th>سال</th>
-                    <th>تاریخ پرداخت</th>
-                    <th>مقدار</th>
-                    <th> پرداخت شده</th>
-                    <th>باقی مانده</th>
-                    <th>وضعیت</th>
-                    
-                </tr>
-            </thead>
-            <tbody>
-                {% for fee in student_fee %}
-                <tr>
-                    <td>
-                        <span class="name-cell"><i class="bi bi-person-circle"></i>{{fee.student}}</span>
-                    </td>
-                    
-                    <td>{{fee.month}}</td>
-                    <td>{{fee.year}}</td>
-                    <td>{{fee.pay_date}}</td>
-                    <td>{{fee.total_fee}}</td>
-                    <td>{{fee.total_paid}}</td>
-                    <td>{{fee.remianing}}</td>
-                    <td>{{fee.status}}</td>
-        
-                 
-
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="7">
-                        <div class="empty-state">
-                            <i class="bi bi-search-heart"></i>
-                            <span>جستجوی مورد نظر پیدا نشد</span>
-                        </div>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        <div class="container mt-3">
-
-  <ul class="pagination">
-
-    {% if page.has_previous %}
-    <li class="page-item"><a class="page-link" href="?page={{page.previous_page_number}}">قبلی</a></li>
-    {%else%}
-    <li class="page-item"><a class="page-link disabled  " href="#">قبلی</a></li>
-    {% endif %}
-
-
-    {% for num in page.paginator.page_range %}
-      {% if page.number == num %}
-        <li class="page-item active">
-          <span class="page-link">{{ num }}</span>
-        </li>
-      {% elif num > page.number|add:'-3' and num < page.number|add:'3' %}
-        <li class="page-item">
-          <a class="page-link" href="#">{{ num }}</a>
-        </li>
-      {% endif %}
-    {% endfor %}
-
-    {% if page.has_next %}
-    <li class="page-item"><a class="page-link" href="?page={{page.next_page_number}}">بعدی</a></li>
-
-    {%else%}
-    <li class="page-item disabled"><a class="page-link" href="#">بعدی</a></li>
-
-    {% endif %}
-  </ul>
-</div>
-    </div>
-</div>
-{% endblock content %}
+<section class="page-panel">
+  <h1>فیس شاگردان</h1>
+  {% if perms.Finance.add_fee %}<a class="btn btn-primary" href="{% url 'fee_add' %}">ثبت فیس</a>{% endif %}
+  <form method="get" class="row g-3 my-3">
+    <div class="col-md-5"><label for="fee-search">نام یا شماره اساس</label><input class="form-control" id="fee-search" name="search" value="{{ search }}"></div>
+    <div class="col-md-4"><label for="fee-year">سال تعلیمی</label><select class="form-control" id="fee-year" name="academic_year"><option value="">همه سال‌ها</option>{% for year in years %}<option value="{{ year.pk }}" {% if selected_year == year.pk|stringformat:'s' %}selected{% endif %}>{{ year }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><button class="btn btn-secondary mt-4">جستجو</button></div>
+  </form>
+  <p>{{ page.paginator.count }} ردیف · تمام مبالغ به افغانی است.</p>
+  <div class="table-responsive"><table class="table table-striped">
+    <thead><tr><th>شاگرد</th><th>سال تعلیمی</th><th>ماه / سال شمسی</th><th>فیس</th><th>پرداخت</th><th>باقی‌مانده</th><th>وضعیت</th><th>رسیدها</th></tr></thead>
+    <tbody>{% for charge in page %}<tr>
+      <td>{{ charge.student }} {{ charge.student.last_name }}<br><small>{{ charge.student.admission_number }}</small></td>
+      <td>{{ charge.academic_year|default:'سابقه قدیمی' }}</td><td>{{ charge.month }} / {{ charge.year }}</td>
+      <td>{{ charge.total_fee }}</td><td>{{ charge.total_paid }}</td><td>{{ charge.remaining }}</td>
+      <td>{{ charge.status_label }}{% if charge.credit %}<br>اضافه‌پرداخت: {{ charge.credit }}{% endif %}</td>
+      <td><a href="{% url 'fee_detail' charge.pk %}">جزئیات</a></td>
+    </tr>{% empty %}<tr><td colspan="8">هیچ فیس مطابق این جستجو موجود نیست.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% include 'finance_pagination.html' %}
+</section>
+{% endblock %}

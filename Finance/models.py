@@ -1,96 +1,159 @@
-from django.db import models
-from teacher.models import Teacher
-from Employee.models import Employee
-from datetime import datetime
-from students.models import Student
+from decimal import Decimal
+
 import jdatetime
-current_year = jdatetime.date.today().year
-# Create your models here.
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
+from django.db import models, transaction
+from django.db.models import Sum, Value
+from django.db.models.functions import Coalesce, Now
+from django.utils import timezone
+
+
+MONTH_CHOICES = [(name, name) for name in (
+    'حمل', 'ثور', 'جوزا', 'سرطان', 'اسد', 'سنبله',
+    'میزان', 'عقرب', 'قوس', 'جدی', 'دلو', 'حوت',
+)]
+
+
+def current_shamsi_year():
+    return jdatetime.date.today().year
+
+
 class TeacherSalaries(models.Model):
-    select_month = [
-        ("حمل",'حمل'),
-        ("ثور",'ثور'),
-        ("جوزا",'جوزا'),
-        ("سرطان",'سرطان'),
-        ("اسد",'اسد'),
-        ("سنبله",'سنبله'),
-        ("میزان",'میزان'),
-        ("عقرب",'عقرب'),
-        ("قوس",'قوس'),
-        ("جدی",'جدی'),
-        ("دلو",'دلو'),
-        ("حوت",'حوت'),
-        
-    ]
-    year_choices = [
-        (year,year)
-        for year in range(current_year-1, current_year+6)
-    ]
-    teacher = models.ForeignKey(Teacher, on_delete=models.CASCADE,  null= False)
-    amount= models.DecimalField(max_digits=10,decimal_places=2, null= False, blank=False)
-    month = models.CharField(max_length=20, choices =select_month,null= False, blank=False )
-    year = models.IntegerField( choices = year_choices)
-    pay_date = models.DateField(auto_now_add=True, auto_now=False)
-
-
-    def __str__(self):
-        return f"{self.teacher} {self.year}-{self.month}"
+    teacher = models.ForeignKey('teacher.Teacher', on_delete=models.PROTECT, verbose_name='استاد')
+    amount = models.DecimalField('مبلغ معاش', max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
+    month = models.CharField('ماه', max_length=20, choices=MONTH_CHOICES)
+    year = models.PositiveIntegerField('سال هجری شمسی', default=current_shamsi_year)
+    academic_year = models.ForeignKey('school.AcademicYear', on_delete=models.PROTECT, null=True, blank=True, verbose_name='سال تعلیمی')
+    pay_date = models.DateField('تاریخ پرداخت', auto_now_add=True)
 
     class Meta:
-        constraints =  [
-            models.UniqueConstraint(fields = ['teacher','month','year'],
-            name = 'unique_teacher_salary',
-            violation_error_message = 'برای این استاد قبلا در این ماه و سال معاش ثبت شده است'
+        ordering = ['-year', '-pay_date', '-pk']
+        constraints = [
+            models.UniqueConstraint(fields=['teacher', 'month', 'year'], name='unique_teacher_salary'),
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name='salary_amount_positive'),
+        ]
+        verbose_name = 'معاش استاد'
+        verbose_name_plural = 'معاشات استادان'
 
-                )
-        ] 
-      
+    def __str__(self):
+        return f'{self.teacher} — {self.year} / {self.month}'
 
-# class for paing fee from students
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError('سوابق معاش حذف نمی‌شود؛ برای اصلاح، ویرایش کنید.')
+
+
+class FeeQuerySet(models.QuerySet):
+    def with_totals(self):
+        return self.annotate(paid_total=Coalesce(Sum('payments__amount'), Value(0)))
+
+
 class fee(models.Model):
-    select_month = [
-            ("حمل",'حمل'),
-            ("ثور",'ثور'),
-            ("جوزا",'جوزا'),
-            ("سرطان",'سرطان'),
-            ("اسد",'اسد'),
-            ("سنبله",'سنبله'),
-            ("میزان",'میزان'),
-            ("عقرب",'عقرب'),
-            ("قوس",'قوس'),
-            ("جدی",'جدی'),
-            ("دلو",'دلو'),
-            ("حوت",'حوت'),
-            
-        ]
-    year_choices = [
-            (year,year)
-            for year in range(current_year-1, current_year+6)
-        ]
-    student = models.ForeignKey(Student,on_delete=models.DO_NOTHING)
-    fees = models.PositiveIntegerField()
-    month = models.CharField(max_length=20, choices=select_month, default="حمل")
-    year = models.IntegerField(choices=year_choices, default=current_year)
-    pay_date = models.DateTimeField()
-    total_fee = models.PositiveIntegerField()
+    student = models.ForeignKey('students.Student', on_delete=models.PROTECT, verbose_name='شاگرد')
+    fees = models.PositiveIntegerField('مبلغ قدیمی فیس')
+    month = models.CharField('ماه', max_length=20, choices=MONTH_CHOICES, default='حمل')
+    year = models.PositiveIntegerField('سال هجری شمسی', default=current_shamsi_year)
+    academic_year = models.ForeignKey('school.AcademicYear', on_delete=models.PROTECT, null=True, blank=True, verbose_name='سال تعلیمی')
+    pay_date = models.DateTimeField('تاریخ سررسید', default=timezone.now)
+    total_fee = models.PositiveIntegerField('فیس قابل پرداخت', validators=[MinValueValidator(1)])
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-
-    def __str__(self):
-        return f"{self.student}  {self.student.last_name}"
+    objects = FeeQuerySet.as_manager()
 
     class Meta:
-        unique_together = ("student","month", "year")
-        
-
-
-        # fee paing
-class paingFee(models.Model):
-    student_fee = models.ForeignKey(fee, on_delete=models.CASCADE,
-                                    related_name="payments")
-    amount = models.PositiveIntegerField()
-    payment_date = models.DateField()
-    created_at = models.DateTimeField(auto_now_add=True)
+        ordering = ['-year', '-pk']
+        unique_together = ('student', 'month', 'year')
+        constraints = [models.CheckConstraint(condition=models.Q(total_fee__gt=0), name='fee_total_positive')]
+        verbose_name = 'فیس شاگرد'
+        verbose_name_plural = 'فیس شاگردان'
 
     def __str__(self):
-        return f"{self.amount}"
+        return f'{self.student} — {self.year} / {self.month}'
+
+    @property
+    def total_paid(self):
+        if hasattr(self, 'paid_total'):
+            return self.paid_total
+        return self.payments.aggregate(total=Sum('amount'))['total'] or 0
+
+    @property
+    def remaining(self):
+        return max(self.total_fee - self.total_paid, 0)
+
+    @property
+    def credit(self):
+        return max(self.total_paid - self.total_fee, 0)
+
+    @property
+    def status(self):
+        paid = self.total_paid
+        if paid == 0:
+            return 'unpaid'
+        if paid < self.total_fee:
+            return 'partial'
+        return 'overpaid' if paid > self.total_fee else 'paid'
+
+    @property
+    def status_label(self):
+        return {'unpaid': 'پرداخت نشده', 'partial': 'قسمی', 'paid': 'تکمیل', 'overpaid': 'پرداخت اضافی قدیمی؛ نیاز به بررسی'}[self.status]
+
+    def clean(self):
+        super().clean()
+        if self.pk:
+            original = type(self).objects.get(pk=self.pk)
+            if original.payments.exists():
+                fields = ('student_id', 'total_fee', 'fees', 'month', 'year', 'academic_year_id')
+                if any(getattr(original, field) != getattr(self, field) for field in fields):
+                    raise ValidationError('فیس دارای پرداخت قابل تغییر نیست؛ سوابق مالی باید حفظ شود.')
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError('سوابق فیس حذف نمی‌شود.')
+
+
+class paingFee(models.Model):
+    student_fee = models.ForeignKey(fee, on_delete=models.PROTECT, related_name='payments', verbose_name='فیس')
+    amount = models.PositiveIntegerField('مبلغ پرداخت', validators=[MinValueValidator(1)])
+    payment_date = models.DateField('تاریخ پرداخت (میلادی)', default=timezone.localdate)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, editable=False)
+    note = models.CharField('یادداشت / شماره رسید', max_length=250, blank=True)
+
+    class Meta:
+        ordering = ['-payment_date', '-pk']
+        constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name='payment_amount_positive')]
+        verbose_name = 'پرداخت فیس'
+        verbose_name_plural = 'پرداخت‌های فیس'
+
+    def __str__(self):
+        return str(self.amount)
+
+    def clean(self):
+        super().clean()
+        if not self._state.adding:
+            raise ValidationError('رسید ثبت‌شده قابل ویرایش نیست.')
+        if self.student_fee_id and self.amount is not None:
+            charge = fee.objects.with_totals().get(pk=self.student_fee_id)
+            if self.amount > charge.remaining:
+                raise ValidationError({'amount': 'مبلغ بیشتر از باقی‌ماندهٔ فیس است.'})
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError('رسید ثبت‌شده قابل ویرایش نیست.')
+        with transaction.atomic():
+            # Serialize payments on SQLite and PostgreSQL.
+            fee.objects.filter(pk=self.student_fee_id).update(updated_at=Now())
+            fee.objects.select_for_update().get(pk=self.student_fee_id)
+            self.full_clean()
+            return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError('رسید ثبت‌شده قابل حذف نیست.')

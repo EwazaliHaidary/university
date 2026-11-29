@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% load static %}{% get_media_prefix as media_prefix %}
+{% block title %}اطلاع‌نامهٔ {{ report.student.name }}{% endblock %}
+{% block content %}
+<div class="report-actions mb-3">
+  <a class="btn btn-primary" href="{% url 'school:report_pdf' publication.pk %}?download=1">دریافت PDF</a>
+  <a class="btn btn-outline-primary" href="{% url 'school:report_pdf' publication.pk %}" target="_blank" rel="noopener">بازکردن PDF برای چاپ</a>
+  {% if perms.school.publish_results %}<a class="btn btn-outline-secondary" href="{% url 'school:report_history' publication.enrollment_id %}">تاریخچهٔ نشر</a>{% endif %}
+</div>
+<article class="report-sheet" dir="rtl" lang="fa">
+  {% if not publication.current %}<p class="alert alert-warning">نسخهٔ تاریخی؛ این نسخه اطلاع‌نامهٔ جاری نیست.</p>{% endif %}
+  <header class="report-heading">
+    {% if report.school.logo %}<img class="report-logo" src="{{ media_prefix }}{{ report.school.logo }}" alt="نشان مکتب">{% endif %}
+    <h1>{{ report.school.name }}</h1><h2>اطلاع‌نامهٔ نتایج امتحان</h2>
+    <p>{{ report.school.address }}{% if report.school.phone %} · {{ report.school.phone }}{% endif %}</p>
+  </header>
+  <dl class="report-details">
+    <div><dt>نام شاگرد</dt><dd>{{ report.student.name }} {{ report.student.last_name }}</dd></div>
+    <div><dt>نام پدر</dt><dd>{{ report.student.father_name }}</dd></div>
+    <div><dt>نمبر اساس</dt><dd dir="ltr">{{ report.student.admission_number }}</dd></div>
+    <div><dt>صنف و شعبه</dt><dd>{{ report.classroom }}</dd></div>
+    <div><dt>سال تعلیمی</dt><dd>{{ report.year }}</dd></div>
+    <div><dt>امتحان</dt><dd>{{ report.assessment }}</dd></div>
+    <div><dt>تاریخ نشر هجری شمسی</dt><dd>{{ report_date }}</dd></div>
+    <div><dt>نسخهٔ نشر</dt><dd>{{ publication.version }}</dd></div>
+  </dl>
+  <table class="table report-table"><thead><tr><th>مضمون</th><th>نمرهٔ اخذشده</th><th>نمرهٔ کامل</th><th>نتیجه</th></tr></thead>
+    <tbody>{% for row in report.rows %}<tr><td>{{ row.subject }}</td><td>{{ row.marks }}</td><td>{{ row.maximum }}</td><td>{% if row.passed %}کامیاب{% else %}ناکام{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+  <div class="report-summary"><p>مجموع نمرات: <strong>{{ report.total }} از {{ report.maximum }}</strong></p><p>فیصدی: <strong>{{ report.percentage }}٪</strong></p><p>نتیجهٔ عمومی: <strong>{% if report.passed %}کامیاب{% else %}ناکام{% endif %}</strong></p>{% if report.rank %}<p>درجه: {{ report.rank }}</p>{% endif %}</div>
+  {% if report.school.print_details %}<p>{{ report.school.print_details|linebreaksbr }}</p>{% endif %}
+  <div class="report-signatures"><span>امضای معلم صنف</span><span>مهر مکتب</span><span>امضای مدیریت</span></div>
+</article>
+<style>
+@font-face{font-family:ReportDari;src:url('{% static "fonts/NotoNaskhArabic-Regular.ttf" %}') format('truetype')}
+.report-sheet{max-width:210mm;margin:0 auto;background:#fff;padding:14mm;color:#153c45;font-family:ReportDari,serif;border:1px solid #d4dfdf;line-height:1.7}
+.report-heading{text-align:center;border-top:3px solid #153c45;padding-top:1rem;position:relative}.report-heading h1{font-size:1.8rem}.report-heading h2{font-size:1.3rem}.report-logo{float:left;width:60px;height:60px;object-fit:contain}
+.report-details{display:grid;grid-template-columns:1fr 1fr;gap:.5rem 2rem;margin:1.5rem 0}.report-details div{display:flex;gap:.75rem}.report-details dt{color:#50636a}.report-details dd{margin:0}.report-table th{background:#edf4f4}.report-summary{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}.report-signatures{display:flex;justify-content:space-between;gap:2rem;margin-top:22mm}.report-signatures span{border-top:1px solid #50636a;text-align:center;padding-top:10px;min-width:26%}
+@page{size:A4;margin:12mm}@media print{body *{visibility:hidden}.report-sheet,.report-sheet *{visibility:visible}.report-sheet{position:absolute;right:0;top:0;border:0;padding:0;width:100%;max-width:none}.report-actions{display:none}.report-table thead{display:table-header-group}.report-table tr,.report-signatures{break-inside:avoid}}
+</style>
+{% endblock %}

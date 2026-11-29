@@ -1,134 +1,19 @@
 {% extends "base.html" %}
-{% load static %}
-
 {% block content %}
-<div class="page-panel tilt-card reveal-up">
-    <div class="page-heading">
-        <div>
-            <span class="eyebrow"><i class="bi bi-mortarboard me-2"></i>Students</span>
-            <h2>به لیست از محصلین خوش آمدید</h2>
-        </div>
-        <div class="stat-chip">
-            <i class="bi bi-people-fill"></i>
-            <span>تعداد محصلین :     {{seek_page.paginator.count}}  </span>
-        </div>
-    </div>
-    {% if messages %}
-      {% for message in messages  %}
-        <div class="alert alert-{{message.tags}} alert-dismissible fade show" role="alert">
-            {{message}}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-      {% endfor %}
-    {% endif %}
-    <form method="get" class="search-bar">
-        <div class="input-group">
-            <span class="input-group-text"><i class="bi bi-search"></i></span>
-            <input type="search" class="form-control" name="search" placeholder="search by name, father name, last name and phone ">
-            <button class="btn btn-sport shimmer-btn" type="submit">
-                <i class="bi bi-search me-1"></i>Search
-            </button>
-        </div>
-    </form>
-
-    <div class="table-shell">
-        <table class="table table-hover align-middle modern-table">
-            <thead>
-                <tr>
-                    <th>اسم</th>
-                    <th>ولد</th>
-                    <th>تخلص</th>
-                    <th>ایمیل</th>
-                    <th>شماره تماس</th>
-                    <th>آدرس</th>
-                    <th>تاریخ تولد</th>
-                    <th>فیس</th>
-                    {% if perms.students.change_student %}
-                      <th>ویرایش</th>
-                    {% endif %}
-                    
-                    {% if perms.students.delete_student %}
-                      <th>حذف</th>
-                    {% endif %}
-                    
-                </tr>
-            </thead>
-            <tbody>
-                {% for student in seek_page %}
-                <tr>
-                    <td>
-                        <span class="name-cell"><i class="bi bi-person-circle"></i>{{student.name}}</span>
-                    </td>
-                    <td>{{student.father_name}}</td>
-                    <td>{{student.last_name}}</td>
-                    <td>{{student.email}}</td>
-                    <td>{{student.phone}}</td>
-                    <td>{{student.address}}</td>
-                    <td>{{student.DOB}}</td>
-                    <td>{{student.fees}}</td>
-                    {% if perms.students.change_student %}
-                          <td>
-                            <a class="action-link" href="{% url 'student_update' student.id%}">
-                                <i class="bi bi-pencil-square"></i>ویرایش
-                            </a>
-                        </td>
-                    {% endif %}
-                
-                    
-                    {% if perms.students.delete_student %}
-                       <td>
-                            <a class="action-link" href="{% url 'student_delete' student.id%}">
-                                <i class="bi bi-eraser-fill"></i>حذف کردن
-                            </a>
-                        </td>
-                    {% endif %}
-                   
-
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="7">
-                        <div class="empty-state">
-                            <i class="bi bi-search-heart"></i>
-                            <span>جستجوی مورد نظر پیدا نشد</span>
-                        </div>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        <div class="container mt-3">
-
-  <ul class="pagination">
-
-    {% if seek_page.has_previous %}
-    <li class="page-item"><a class="page-link" href="?page={{seek_page.previous_page_number}}">قبلی</a></li>
-    {%else%}
-    <li class="page-item"><a class="page-link disabled  " href="#">قبلی</a></li>
-    {% endif %}
-
-
-    {% for num in seek_page.paginator.page_range %}
-      {% if page_obj.number == num %}
-        <li class="page-item active">
-          <span class="page-link">{{ num }}</span>
-        </li>
-      {% elif num > seek_page.number|add:'-3' and num < seek_page.number|add:'3' %}
-        <li class="page-item">
-          <a class="page-link" href="?page={{ num }}">{{ num }}</a>
-        </li>
-      {% endif %}
-    {% endfor %}
-
-    {% if seek_page.has_next %}
-    <li class="page-item"><a class="page-link" href="?page={{seek_page.next_page_number}}">بعدی</a></li>
-
-    {%else%}
-    <li class="page-item disabled"><a class="page-link" href="#">بعدی</a></li>
-
-    {% endif %}
-  </ul>
+<div class="card p-4">
+  <div class="d-flex justify-content-between flex-wrap"><h1>شاگردان</h1>{% if perms.students.add_student %}<a class="btn btn-primary" href="{% url 'student_add' %}">ثبت شاگرد</a>{% endif %}</div>
+  <p>تعداد: {{ seek_page.paginator.count }}</p>
+  <form method="get" class="d-flex gap-2 mb-3"><input class="form-control" name="search" value="{{ search }}" placeholder="نام، نام پدر، نمبر اساس یا شماره تماس"><button class="btn btn-primary" type="submit">جستجو</button></form>
+  <div class="table-responsive"><table class="table table-striped align-middle">
+  <thead><tr><th>نمبر اساس</th><th>نام و تخلص</th><th>نام پدر</th><th>سرپرست</th><th>تماس سرپرست</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+  <tbody>{% for student in seek_page %}<tr>
+    <td dir="ltr">{{ student.admission_number }}</td><td>{{ student.name }} {{ student.last_name }}</td><td>{{ student.father_name }}</td><td>{{ student.guardian_name|default:"—" }}</td><td dir="ltr">{{ student.guardian_phone|default:student.phone|default:"—" }}</td><td>{{ student.get_status_display }}</td>
+    <td>{% if perms.students.change_student %}<a href="{% url 'student_update' student.pk %}">ویرایش</a> · <a href="{% url 'student_delete' student.pk %}">غیرفعال کردن</a>{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="7">شاگردی با این مشخصات یافت نشد.</td></tr>{% endfor %}</tbody></table></div>
+  <nav class="d-flex gap-3" aria-label="صفحه‌بندی">
+    {% if seek_page.has_previous %}<a href="?search={{ search|urlencode }}&page={{ seek_page.previous_page_number }}">قبلی</a>{% endif %}
+    <span>صفحه {{ seek_page.number }} از {{ seek_page.paginator.num_pages }}</span>
+    {% if seek_page.has_next %}<a href="?search={{ search|urlencode }}&page={{ seek_page.next_page_number }}">بعدی</a>{% endif %}
+  </nav>
 </div>
-    </div>
-</div>
-{% endblock content %}
+{% endblock %}

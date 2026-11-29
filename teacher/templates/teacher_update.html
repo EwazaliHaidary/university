@@ -1,68 +1,23 @@
 {% extends "base.html" %}
-{% load static %}
-
 {% block content %}
-<div class="form-panel tilt-card reveal-up">
-    <div class="form-hero">
-        <span class="icon-bubble icon-bubble-lg"><i class="bi bi-person-plus-fill"></i></span>
-        <h2>ویرایش اطلاعات استاد</h2>
+<div class="card p-4">
+  <h1>ویرایش معلومات استاد</h1>
+  <p>برای تعیین حساب ورود، صلاحیت پیوند حساب استاد لازم است.</p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="row g-3">
+      {% for field in form %}
+      <div class="col-md-6">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text|safe }}</div>{% endif %}
+        {% for error in field.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
+      </div>
+      {% endfor %}
     </div>
-
-    <form method="post" enctype="multipart/form-data" class="sport-form">
-        {% csrf_token %}
-
-        <div class="row g-3">
-            <div class="col-md-6">
-                <label class="form-label">اسم</label>
-                {{form.name}}
-            </div>
-
-            <div class="col-md-6">
-                <label class="form-label">تخلص</label>
-                {{form.last_name}}
-            </div>
-
-            <div class="col-md-6">
-                <label class="form-label">مضمون</label>
-                {{form.subject}}
-            </div>
-
-            <div class="col-md-6">
-                <label class="form-label">آدرس</label>
-                {{form.address}}
-            </div>
-
-            <div class="col-md-6">
-                <label class="form-label">آدرس فعلی</label>
-                {{form.current_address}}
-            </div>
-
-            <div class="col-md-6">
-                <label class="form-label">ایمیل</label>
-                {{form.email}}
-            </div>
-
-           <div class="col-md-6">
-                <label class="form-label">تلفن</label>
-                {{form.phone}}
-            </div> 
-
-           <div class="col-md-6">
-                <label class="form-label">معاش</label>
-                {{form.salary}}
-            </div> 
-
-            <div class="col-md-6">
-                <label class="form-label">عکس</label>
-                {{form.photo}}
-            </div>
-        </div>
-
-        <div class="form-actions">
-            <button type="submit" class="btn btn-sport shimmer-btn">
-                <i class="bi bi-save me-2"></i>ذخیره تغییرات
-            </button>
-        </div>
-    </form>
+    <button class="btn btn-primary mt-4" type="submit">ذخیره</button>
+    <a class="btn btn-outline-secondary mt-4" href="{% url 'teacher_list' %}">بازگشت</a>
+  </form>
 </div>
-{% endblock content %}
+{% endblock %}

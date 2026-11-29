@@ -22,6 +22,7 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('school/', include('school.urls')),
     path('', auth_views.LoginView.as_view(), name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('teacher/', include('teacher.urls')),
@@ -29,7 +30,6 @@ urlpatterns = [
     path('employee/', include('Employee.urls')),
     path("", include("Finance.urls")),
     path("",include("accounts.urls")),
-    path("",include("Faculty.urls")),
     path("",include("Reports.urls")),
 ]
 

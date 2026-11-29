@@ -1,56 +1,8 @@
 {% extends "base.html" %}
-{% load static %}
-
-
 {% block content %}
-<div class="page-panel tilt-card reveal-up">
-    <div class="panel-heading">
-        <span class="eyebrow">
-            welcome to user list
-        </span>
-{% if messages %}
-{% for message in messages  %}
-  <div class="alert alert-success">{{message}}</div>
-{% endfor %}
-  
-{% endif %}
-</div>
-  <div class="table-shell">
-   <table class="table table-hover align-middle modern-table">
-
-            <thead>
-                <tr>
-                    <th>username</th>
-                    <th>first name</th>
-                    <th>last name</th>
-                    <th>Email</th>
-                  
-                </tr>
-            </thead>
-            <tbody>
-                {% for user in users %}
-                <tr>
-                    <td>
-                        <span class="name-cell"><i class="bi bi-person-circle"></i>{{ user.username }}</span>
-                    </td>
-                    <td>{{ user.first_name }}</td>
-                    <td><span class="subject-pill">{{ user.last_name }}</span></td>
-                    <td>{{ user.email }}</td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="8">
-                        <div class="empty-state">
-                            <i class="bi bi-search-heart"></i>
-                            <span>هیچ دیتای مربوط به جستجو پیدا نشد</span>
-                            <span>س</span>
-                        </div>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</div>
-
-{% endblock content %}
+<div class="card p-4"><h1>حساب‌های کاربری</h1>
+{% if perms.auth.add_user %}<p><a class="btn btn-primary" href="{% url 'create_user' %}">ایجاد حساب</a></p>{% endif %}
+<div class="table-responsive"><table class="table table-striped"><thead><tr><th>نام کاربری</th><th>نام</th><th>نقش‌ها</th><th>وضعیت</th></tr></thead><tbody>
+{% for account in users %}<tr><td>{{ account.username }}</td><td>{{ account.get_full_name }}</td><td>{% for group in account.groups.all %}{{ group.name }}{% if not forloop.last %}، {% endif %}{% empty %}بدون نقش{% endfor %}</td><td>{{ account.is_active|yesno:"فعال,غیرفعال" }}</td></tr>{% empty %}<tr><td colspan="4">حسابی ثبت نشده است.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

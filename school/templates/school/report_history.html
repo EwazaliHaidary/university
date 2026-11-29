@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}تاریخچهٔ اطلاع‌نامه{% endblock %}
+{% block content %}
+<h1>تاریخچهٔ اطلاع‌نامهٔ {{ enrollment.student }}</h1>
+<p>{{ enrollment.classroom }} · {{ enrollment.year }}</p>
+<div class="table-responsive"><table class="table"><thead><tr><th>امتحان</th><th>نسخه</th><th>نشرکننده</th><th>وضعیت</th><th>مشاهده</th></tr></thead><tbody>
+{% for publication in publications %}<tr><td>{{ publication.assessment }}</td><td>{{ publication.version }}</td><td>{{ publication.published_by }}</td><td>{% if publication.current %}جاری{% else %}تاریخی{% endif %}</td><td><a href="{% url 'school:report_card' publication.pk %}">اطلاع‌نامه</a></td></tr>{% empty %}<tr><td colspan="5">هنوز اطلاع‌نامه‌ای نشر نشده است.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

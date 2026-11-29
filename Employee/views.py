@@ -6,7 +6,6 @@ from django.core.paginator import Paginator
 from .forms import EmployeeForm
 
 
-# Create your views here.
 @login_required
 @permission_required('Employee.view_employee', raise_exception=True)
 def employee_list(request):
@@ -29,19 +28,18 @@ def employee_list(request):
         'page_obj': page_obj
     }
     return render(request,'employee_list.html', context)
-# 
-# employee details.
+@login_required
+@permission_required('Employee.view_employee', raise_exception=True)
 def Employee_details(request,id):
-    employee = Employee.objects.get(id = id)
+    employee = get_object_or_404(Employee, id=id)
     context = {
         'employee':employee
     }
     return render(request, 'employee_details.html', context)
 
 
-# view for addin new Employee
 @login_required
-@permission_required('Employee.add_Employee', raise_exception=True)
+@permission_required('Employee.add_employee', raise_exception=True)
 def Employee_add(request):
     if request.method == "POST":
         form = EmployeeForm(request.POST, request.FILES)
@@ -57,10 +55,9 @@ def Employee_add(request):
     }
     return  render(request,'employee_add.html',context)
 
-# for updating or editing the Employees
-@permission_required('Employee.change_Employee', raise_exception=True)
+@login_required
+@permission_required('Employee.change_employee', raise_exception=True)
 def Employee_update(request,id):
-    #  please remember this one for permenantly
     employee = get_object_or_404(Employee, id =id)
     if request.method == "POST":
         form = EmployeeForm(request.POST,
@@ -78,12 +75,14 @@ def Employee_update(request,id):
     return render(request, 'employee_update.html', context)
 
 
-@permission_required('Employee.delete_Employee', raise_exception=True)
+@login_required
+@permission_required('Employee.change_employee', raise_exception=True)
 def Employee_delete(request, id):
     employee = get_object_or_404(Employee, id = id)
 
     if request.method == "POST":
-        employee.delete()
+        employee.is_active = False
+        employee.save(update_fields=['is_active'])
         return redirect('employee_list')
     context = {
         'employee':employee

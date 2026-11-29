@@ -1,56 +1,43 @@
-from django import forms
-from .models import Student
-from django.core.exceptions import ValidationError
 import re
+
+from django import forms
+from django.core.exceptions import ValidationError
+
+from .models import Student
+
+
+def validate_phone(value):
+    if value and not re.fullmatch(r"(?:07[0-9]{8}|\+93[0-9]{9})", value):
+        raise ValidationError("شماره را به شکل 07xxxxxxxx یا +93xxxxxxxxx وارد کنید.")
+    return value
+
 
 class StudentForm(forms.ModelForm):
     class Meta:
         model = Student
-        fields = "__all__"
-        widgets = {
-            "name": forms.TextInput(attrs={"class":"form-control"}),
-            "father_name": forms.TextInput(attrs={"class":"form-control"}),
-            "last_name": forms.TextInput(attrs={"class":"form-control"}),
-            "email": forms.EmailInput(attrs={"class":"form-control",
-                                             'type':'email',                                                                                         'required':'True'
-                                             }),
-            "phone": forms.TextInput(attrs={"class":"form-control",
-                                                    'maxlength':'10',
-                                                    'patterns':'07[0-9]{8}',
-                                                    'required':True
+        fields = ["name", "father_name", "last_name", "guardian_name", "guardian_phone", "phone", "email", "address", "DOB", "fees", "status"]
+        widgets = {"DOB": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
 
-                                            }),
-            "address": forms.TextInput(attrs={"class":"form-control"}), 
-            "DOB": forms.DateInput(attrs={"class":"form-control", "type":"date"}),
-            "fees": forms.NumberInput(attrs = {"class": "form-control", "type":"number"}),
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs["class"] = "form-control"
 
-        }
     def clean_phone(self):
-        phone = self.cleaned_data['phone']
-        if not phone.startswith("07"):
-            raise ValidationError('لطفا با ۰۷ شماره باید شروع شود')
-        elif len(phone)!=10:
-            raise ValidationError("شماره تماس باید دقیقا ۱۰ رقم باشد")
-        return phone
+        return validate_phone(self.cleaned_data.get("phone", ""))
+
+    def clean_guardian_phone(self):
+        return validate_phone(self.cleaned_data.get("guardian_phone", ""))
 
     def clean_email(self):
-        email = self.cleaned_data['email']
-        if Student.objects.filter(email = email).exclude(pk= self.instance.pk).exists():
-            raise ValidationError('این ایمیل قبلا در دیتابیس ذخیره شده است')
+        email = self.cleaned_data.get("email") or None
+        if email and Student.objects.filter(email=email).exclude(pk=self.instance.pk).exists():
+            raise ValidationError("این ایمیل قبلاً ثبت شده است.")
         return email
 
     def clean(self):
-        cleaned_data = super().clean()
-
-        name = cleaned_data.get('name')
-        father_name = cleaned_data.get('last_name')
-        last_name = cleaned_data.get('last_name')
-
-        if Student.objects.filter(
-            name = name,
-            father_name = father_name,
-            last_name = last_name
-        ).exists():
-            raise ValidationError(f"محصل به این مشخصات قبلا ذخیره شده  {name} - {father_name} - {last_name}")
-        return cleaned_data
-
+        data = super().clean()
+        names = {field: data.get(field) for field in ("name", "father_name", "last_name")}
+        if all(names.values()) and Student.objects.filter(**names).exclude(pk=self.instance.pk).exists():
+            raise ValidationError("شاگردی با همین نام، نام پدر و تخلص قبلاً ثبت شده است.")
+        return data

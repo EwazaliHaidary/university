@@ -8,6 +8,7 @@ def main():
     """Run administrative tasks."""
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'footsal.settings')
     try:
+        import django
         from django.core.management import execute_from_command_line
     except ImportError as exc:
         raise ImportError(
@@ -15,6 +16,10 @@ def main():
             "available on your PYTHONPATH environment variable? Did you "
             "forget to activate a virtual environment?"
         ) from exc
+    if django.VERSION < (5, 2):
+        raise RuntimeError(
+            "Django 5.2 or newer is required. Run: python -m pip install -r requirements.txt"
+        )
     execute_from_command_line(sys.argv)
 
 

@@ -1,6 +1,5 @@
 from django.db import models
 
-# Create your models here.
 class Employee(models.Model):
     name = models.CharField(max_length = 100, null = False , blank = False)
     last_name = models.CharField(max_length = 100, null = False , blank = False)
@@ -11,6 +10,7 @@ class Employee(models.Model):
     email = models.EmailField(max_length = 100, null = True , blank = True, unique= True)
     photo = models.ImageField(upload_to='employee_images/',null= True, blank = True)
     created_at = models.DateTimeField(auto_now_add=True)
+    is_active = models.BooleanField('فعال', default=True)
 
     def __str__(self):
         return f"{self.name} {self.last_name}"

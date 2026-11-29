@@ -1,110 +1,106 @@
-import re
-from django.contrib.auth.decorators import login_required, permission_required
-from django.db.models import Q
-from django.shortcuts import render, redirect, get_object_or_404
-from .models import TeacherSalaries, fee
-from students .models import Student
-from django.core.paginator import Paginator
-from .forms import SalaryForm
 from django.contrib import messages
-from django.db.models import Sum
-# Create your views here.
+from django.contrib.auth.decorators import login_required, permission_required
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.paginator import Paginator
+from django.db import IntegrityError, OperationalError
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect, render
+
+from .forms import PaymentForm, SalaryForm, StudentFees
+from .models import TeacherSalaries, fee
 
 
 @login_required
-@permission_required('Finance.view_finance',raise_exception=True)
+@permission_required('Finance.view_teachersalaries', raise_exception=True)
 def Salari_list(request):
-    search_query = request.GET.get('search','')
-    salary = TeacherSalaries.objects.all()
-
-    if search_query:
-        salary = salary.filter(teacher__name__icontains = search_query)
-
-    pagination= Paginator(salary,3)
-    page_number = request.GET.get('page')
-    page = pagination.get_page(page_number)
-
-    context = {
-        'salary':salary,
-        'page':page
-
-    }
-    return render(request,'teacher_salary_list.html',context)
+    search = request.GET.get('search', '').strip()
+    salaries = TeacherSalaries.objects.select_related('teacher', 'academic_year')
+    if search:
+        salaries = salaries.filter(Q(teacher__name__icontains=search) | Q(teacher__last_name__icontains=search))
+    page = Paginator(salaries, 30).get_page(request.GET.get('page'))
+    return render(request, 'teacher_salary_list.html', {'page': page, 'search': search})
 
 
-# adding new pay salary in this model
-@permission_required("Finance.add_finance",raise_exception=True)
 @login_required
+@permission_required('Finance.add_teachersalaries', raise_exception=True)
 def Salary_add(request):
-    if request.method == "POST":
-        form = SalaryForm(request.POST)
-        if form.is_valid():
-            name = request.POST.get('teacher')
-            form.save()
-            messages.success(request,f"شما موفقانه معاش را اضافه کردید :  {name}")
-            return redirect('teacher_salary_list')
-    else:
-        form = SalaryForm()
-
-    context = {
-        'form':form
-    }
-    return render(request,'teacher_salary_add.html',context)
-
-
-@permission_required("Finance.change_finance",raise_exception=True)
-@login_required
-def Edit_salary(request, id):
-    salary = get_object_or_404(TeacherSalaries,id = id)
-    if request.method =="POST":
-        form = SalaryForm(request.POST, instance=salary)
-        if form.is_valid():
-            form.save()
-            messages.success(request, '<----- ویرایش موفقانه انجام شد ----->')
-            return redirect('teacher_salary_list')
-
-    else:
-        form = SalaryForm(instance = salary)
-    context = {
-        'form':form
-    }
-    return render(request, 'update_salary.html',context)
-
-
-#deleting view
-
-@login_required
-@permission_required('Finance.delete_finance',raise_exception=True)
-def Delete_salary(request, pk):
-    salary = get_object_or_404(TeacherSalaries, id = pk)
-    if request.method == 'POST':
-        salary.delete()
-        messages.success(request, f"you have deleted the {pk} person successfully")
+    form = SalaryForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'معاش استاد ثبت شد.')
         return redirect('teacher_salary_list')
-    context = {
-        'salary':salary
-    }
-    return render(request, 'delete_salary.html',context)
+    return render(request, 'finance_form.html', {'form': form, 'title': 'ثبت معاش استاد'})
 
 
-    # view for paing fee
 @login_required
-def ListStudentFee(request):
-    student_fee = fee.objects.select_related("student").prefetch_related()
-    for Fee in student_fee:
-        total_paid = Fee.payments.aggregate(
-            total = Sum("amount")
-        )["total"] or 0
-        Fee.total_paid = total_paid
-        Fee.remianing = Fee.total_fee - total_paid
+@permission_required('Finance.change_teachersalaries', raise_exception=True)
+def Edit_salary(request, id):
+    salary = get_object_or_404(TeacherSalaries, pk=id)
+    form = SalaryForm(request.POST or None, instance=salary)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'معاش اصلاح شد.')
+        return redirect('teacher_salary_list')
+    return render(request, 'finance_form.html', {'form': form, 'title': 'ویرایش معاش استاد'})
 
-        if total_paid == 0:
-            Fee.status = "not paid still"
-        elif total_paid > Fee.total_fee:
-            Fee.status = "partial paid"
+
+@login_required
+def Delete_salary(request, pk):
+    raise PermissionDenied('حذف سوابق معاش مجاز نیست.')
+
+
+@login_required
+@permission_required('Finance.view_fee', raise_exception=True)
+def ListStudentFee(request):
+    from school.models import AcademicYear
+    charges = fee.objects.with_totals().select_related('student', 'academic_year')
+    search = request.GET.get('search', '').strip()
+    academic_year = request.GET.get('academic_year', '')
+    if search:
+        charges = charges.filter(Q(student__name__icontains=search) | Q(student__admission_number__icontains=search))
+    if academic_year:
+        charges = charges.filter(academic_year_id=academic_year) if academic_year.isdecimal() else charges.none()
+    page = Paginator(charges, 30).get_page(request.GET.get('page'))
+    return render(request, 'fees_list.html', {
+        'page': page, 'student_fee': page, 'search': search,
+        'years': AcademicYear.objects.all(), 'selected_year': academic_year,
+    })
+
+
+@login_required
+@permission_required('Finance.add_fee', raise_exception=True)
+def fee_add(request):
+    form = StudentFees(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'فیس شاگرد ثبت شد.')
+        return redirect('fees')
+    return render(request, 'finance_form.html', {'form': form, 'title': 'ثبت فیس شاگرد'})
+
+
+@login_required
+@permission_required('Finance.view_fee', raise_exception=True)
+def fee_detail(request, pk):
+    charge = get_object_or_404(fee.objects.with_totals().select_related('student', 'academic_year'), pk=pk)
+    payments = charge.payments.select_related('created_by') if request.user.has_perm('Finance.view_paingfee') else None
+    return render(request, 'fee_detail.html', {'charge': charge, 'payments': payments})
+
+
+@login_required
+@permission_required(('Finance.add_paingfee', 'Finance.view_fee'), raise_exception=True)
+def payment_add(request, pk):
+    charge = get_object_or_404(fee.objects.with_totals().select_related('student'), pk=pk)
+    form = PaymentForm(request.POST or None, charge=charge)
+    if request.method == 'POST' and form.is_valid():
+        payment = form.save(commit=False)
+        payment.created_by = request.user
+        try:
+            payment.save()
+        except ValidationError as error:
+            form.add_error(None, '؛ '.join(error.messages))
+        except (IntegrityError, OperationalError):
+            form.add_error(None, 'پرداخت هم‌زمان ثبت شده است؛ صفحه را تازه کرده و دوباره بررسی کنید.')
         else:
-            Fee.status = "completed"
-    context ={
-        "student_fee": student_fee
-    }
-    return render(request, "fees_list.html", context)
+            messages.success(request, 'پرداخت ثبت شد؛ رسید در تاریخچه محفوظ است.')
+            return redirect('fee_detail', pk=pk)
+    return render(request, 'finance_form.html', {'form': form, 'title': f'پرداخت فیس {charge.student}', 'charge': charge})

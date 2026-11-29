@@ -1,165 +1,55 @@
 from django import forms
-from django.core.exceptions import ValidationError
-import jdatetime
 
-from .models import TeacherSalaries
-from .models import fee
+from .models import MONTH_CHOICES, TeacherSalaries, fee, paingFee
 
 
-current_year = jdatetime.date.today().year
-
-YEAR_CHOICES = [
-    (year, year)
-    for year in range(current_year - 2, current_year + 4)
-]
-
-MONTH_CHOICES = [
-    ("حمل", "حمل"),
-    ("ثور", "ثور"),
-    ("جوزا", "جوزا"),
-    ("سرطان", "سرطان"),
-    ("اسد", "اسد"),
-    ("سنبله", "سنبله"),
-    ("میزان", "میزان"),
-    ("عقرب", "عقرب"),
-    ("قوس", "قوس"),
-    ("جدی", "جدی"),
-    ("دلو", "دلو"),
-    ("حوت", "حوت"),
-]
+class StyledForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs.setdefault('class', 'form-control')
 
 
-class SalaryForm(forms.ModelForm):
-
-    year = forms.ChoiceField(
-        choices=YEAR_CHOICES,
-        widget=forms.Select(attrs={
-            "class": "form-select"
-        })
-    )
-
-    month = forms.ChoiceField(
-        choices=MONTH_CHOICES,
-        widget=forms.Select(attrs={
-            "class": "form-select"
-        })
-    )
-
+class SalaryForm(StyledForm):
     class Meta:
         model = TeacherSalaries
-        fields = "__all__"
-
-        widgets = {
-            "teacher": forms.Select(attrs={
-                "class": "form-select"
-            }),
-
-            "amount": forms.NumberInput(attrs={
-                "class": "form-control"
-            }),
-
-            "pay_date": forms.DateInput(attrs={
-                "class": "form-control",
-                "type": "date"
-            }),
-          
-        }
-
-    def clean(self):
-        cleaned_data = super().clean()
-
-        teacher = cleaned_data.get("teacher")
-        year = cleaned_data.get("year")
-        month = cleaned_data.get("month")
-
-        if teacher and year and month:
-
-            salaries = TeacherSalaries.objects.filter(
-                teacher=teacher,
-                year=year,
-                month=month
-            )
-
-            # Ignore current record while updating
-            if self.instance.pk:
-                salaries = salaries.exclude(pk=self.instance.pk)
-
-            if salaries.exists():
-                raise ValidationError(
-                    "برای این استاد در این ماه و سال معاش قبلاً ثبت شده است."
-                )
-
-        return cleaned_data
-
-    def clean_amount(self):
-        amount = self.cleaned_data.get("amount")
-
-        if amount is not None and amount <1000:
-            raise ValidationError(
-                "مقدار معاش باید بزرگتر از 1000  باشد."
-            )
-
-        return amount
+        fields = ['teacher', 'academic_year', 'amount', 'month', 'year']
 
 
+class StudentFees(StyledForm):
+    class Meta:
+        model = fee
+        fields = ['student', 'academic_year', 'total_fee', 'month', 'year', 'pay_date']
+        widgets = {'pay_date': forms.DateTimeInput(attrs={'type': 'datetime-local'}, format='%Y-%m-%dT%H:%M')}
+        help_texts = {'pay_date': 'ورود تاریخ میلادی؛ نمایش تاریخ در سیستم به هجری شمسی است.'}
 
-# forms for fees of students 
+    def save(self, commit=True):
+        self.instance.fees = self.cleaned_data['total_fee']
+        return super().save(commit=commit)
 
-class StudentFees(forms.ModelForm):
-    year = forms.ChoiceField(
-        choices=YEAR_CHOICES,
-        widget=forms.Select(attrs={
-            "class": "form-select"
-        })
-    )
 
-    month = forms.ChoiceField(
-        choices=MONTH_CHOICES,
-        widget= forms.Select(attrs={
-            "class":"form-select"
-        })
-    )
+class PaymentForm(StyledForm):
+    def __init__(self, *args, charge, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.instance.student_fee = charge
 
     class Meta:
-        model  = fee
-        fields = "__all__"
+        model = paingFee
+        fields = ['amount', 'payment_date', 'note']
+        widgets = {'payment_date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d')}
 
-        widgets = {
-                "student": forms.Select(attrs={
-                    "class": "form-select"
-                }),
-                "fees": forms.NumberInput(attrs={
-                    "class":"form-control"
-                }),
-                "pay_date": forms.DateInput(attrs={
-                    "calss":"form-control"
-                }),
-    
-        }
-     
 
-    def clean(self):
-        cleaned_data = super().clean()
+class SalaryFilter(forms.Form):
+    teacher = forms.ModelChoiceField(queryset=None, required=False, label='استاد')
+    academic_year = forms.ModelChoiceField(queryset=None, required=False, label='سال تعلیمی')
+    month = forms.ChoiceField(choices=[('', 'همه ماه‌ها')] + MONTH_CHOICES, required=False, label='ماه')
+    year = forms.IntegerField(min_value=1200, max_value=2000, required=False, label='سال هجری شمسی')
 
-        student = cleaned_data.get("student")
-        year = cleaned_data.get("year")
-        month = cleaned_data.get("month")
-
-        if student and year and month:
-
-            fees = fee.objects.filter(
-                student=student,
-                year=year,
-                month=month
-            )
-
-            # Ignore current record while updating
-            if self.instance.pk:
-                fees = fees.exclude(pk=self.instance.pk)
-
-            if fees.exists():
-                raise ValidationError(
-                    "این محصل قبلا در این ماه و سال فیس پرداخت کرده است."
-                )
-
-        return cleaned_data
+    def __init__(self, *args, **kwargs):
+        from teacher.models import Teacher
+        from school.models import AcademicYear
+        super().__init__(*args, **kwargs)
+        self.fields['teacher'].queryset = Teacher.objects.order_by('name')
+        self.fields['academic_year'].queryset = AcademicYear.objects.all()
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'form-control'

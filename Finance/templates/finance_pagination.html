@@ -1,0 +1,5 @@
+<nav aria-label="صفحه‌بندی">
+  {% if page.has_previous %}<a class="btn btn-outline-secondary" href="?page={{ page.previous_page_number }}&amp;search={{ search|urlencode }}&amp;academic_year={{ selected_year|default:'' }}">قبلی</a>{% endif %}
+  <span>صفحه {{ page.number }} از {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn btn-outline-secondary" href="?page={{ page.next_page_number }}&amp;search={{ search|urlencode }}&amp;academic_year={{ selected_year|default:'' }}">بعدی</a>{% endif %}
+</nav>

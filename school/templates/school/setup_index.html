@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<h1>ساختار مکتب</h1><p>ابتدا تنظیمات، سال، صنف و مضمون را بسازید؛ سپس مضامین صنف، استاد موظف و شمولیت شاگردان را تنظیم کنید.</p><div class="grid">{% for key,title in items %}<a class="card" href="{% url 'school:setup' key %}">{{ title }}</a>{% endfor %}</div>{% endblock %}

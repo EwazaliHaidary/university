@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}چاپ گروهی اطلاع‌نامه‌ها{% endblock %}
+{% block content %}
+<h1>اطلاع‌نامه‌های نشرشده</h1>
+<p class="text-muted">سال تعلیمی و امتحان را انتخاب کنید. فقط آخرین نسخهٔ نشرشده در فایل چاپ می‌شود.</p>
+<form method="get" class="card card-body mb-4">{{ form.as_p }}<button class="btn btn-primary" type="submit">نمایش تعداد شاگردان</button></form>
+{% if count != None %}
+  {% if count %}
+    <div class="alert alert-info">تعداد شاگردان: <strong>{{ count }}</strong>. تهیهٔ فایل بزرگ ممکن است کمی وقت بگیرد.</div>
+    <div class="d-flex gap-2 mb-3"><a class="btn btn-primary" href="{{ pdf_url }}&amp;download=1">دریافت همه در یک PDF</a><a class="btn btn-outline-primary" href="{{ pdf_url }}" target="_blank" rel="noopener">بازکردن PDF برای یک نوبت چاپ</a></div>
+    <div class="table-responsive"><table class="table"><thead><tr><th>شاگرد</th><th>نمبر اساس</th><th>صنف</th><th>نسخه</th><th>اطلاع‌نامه</th></tr></thead><tbody>
+    {% for publication in results %}<tr><td>{{ publication.payload.student.name }} {{ publication.payload.student.last_name }}</td><td dir="ltr">{{ publication.payload.student.admission_number }}</td><td>{{ publication.payload.classroom }}</td><td>{{ publication.version }}</td><td><a href="{% url 'school:report_card' publication.pk %}">مشاهده</a></td></tr>{% endfor %}
+    </tbody></table></div>
+    {% if count > 100 %}<p>۱۰۰ مورد نخست نمایش داده شده؛ فایل PDF تمام {{ count }} شاگرد را شامل می‌شود.</p>{% endif %}
+  {% else %}<div class="alert alert-secondary">برای این فیلترها اطلاع‌نامهٔ نشرشده موجود نیست.</div>{% endif %}
+{% endif %}
+{% endblock %}
