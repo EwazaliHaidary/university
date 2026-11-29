@@ -9,4 +9,5 @@ urlpatterns = [
     path('fees/add/', views.fee_add, name='fee_add'),
     path('fees/<int:pk>/', views.fee_detail, name='fee_detail'),
     path('fees/<int:pk>/pay/', views.payment_add, name='payment_add'),
+    path('fees/payments/<int:pk>/receipt/', views.fee_receipt, name='fee_receipt'),
 ]

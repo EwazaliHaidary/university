@@ -2,7 +2,12 @@
 {% block content %}
 <div class="card p-4"><h1>حساب‌های کاربری</h1>
 {% if perms.auth.add_user %}<p><a class="btn btn-primary" href="{% url 'create_user' %}">ایجاد حساب</a></p>{% endif %}
-<div class="table-responsive"><table class="table table-striped"><thead><tr><th>نام کاربری</th><th>نام</th><th>نقش‌ها</th><th>وضعیت</th></tr></thead><tbody>
-{% for account in users %}<tr><td>{{ account.username }}</td><td>{{ account.get_full_name }}</td><td>{% for group in account.groups.all %}{{ group.name }}{% if not forloop.last %}، {% endif %}{% empty %}بدون نقش{% endfor %}</td><td>{{ account.is_active|yesno:"فعال,غیرفعال" }}</td></tr>{% empty %}<tr><td colspan="4">حسابی ثبت نشده است.</td></tr>{% endfor %}
+<div class="table-responsive"><table class="table table-striped"><thead><tr><th>نام کاربری</th><th>نام</th><th>نقش‌ها</th><th>پروفایل مرتبط</th><th>وضعیت</th></tr></thead><tbody>
+{% for account in users %}<tr><td>{{ account.username }}</td><td>{{ account.get_full_name|default:'—' }}</td><td>{% for group in account.groups.all %}{{ group.name }}{% if not forloop.last %}، {% endif %}{% empty %}بدون نقش{% endfor %}</td><td>
+  {% if account.teacher_profile %}<a href="{% url 'teacher_details' account.teacher_profile.pk %}">استاد: {{ account.teacher_profile }}</a>
+  {% elif account.is_teacher_role and perms.teacher.add_teacher and perms.teacher.link_teacher_account %}<a class="btn btn-sm btn-outline-primary" href="{% url 'add_teacher' %}?user={{ account.pk }}">تکمیل پروفایل استاد</a>
+  {% elif account.is_teacher_role %}<span class="text-warning">پروفایل استاد تکمیل نشده</span>
+  {% else %}مطابق نقش سیستم{% endif %}
+</td><td>{{ account.is_active|yesno:"فعال,غیرفعال" }}</td></tr>{% empty %}<tr><td colspan="5">حسابی ثبت نشده است.</td></tr>{% endfor %}
 </tbody></table></div></div>
 {% endblock %}

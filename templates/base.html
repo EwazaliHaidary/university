@@ -121,10 +121,15 @@
         <p class="sidebar-section-title">امور مالی</p>
         {% endif %}
         {% if perms.Finance.view_fee %}
-        <a class="sidebar-link {% if request.resolver_match.url_name == 'fees' or request.resolver_match.url_name == 'fee_add' or request.resolver_match.url_name == 'fee_detail' or request.resolver_match.url_name == 'payment_add' %}active{% endif %}"
+        <a class="sidebar-link {% if request.resolver_match.url_name == 'fees' or request.resolver_match.url_name == 'fee_add' or request.resolver_match.url_name == 'fee_detail' or request.resolver_match.url_name == 'payment_add' or request.resolver_match.url_name == 'fee_receipt' %}active{% endif %}"
            href="{% url 'fees' %}" title="فیس شاگردان"
-           {% if request.resolver_match.url_name == 'fees' or request.resolver_match.url_name == 'fee_add' or request.resolver_match.url_name == 'fee_detail' or request.resolver_match.url_name == 'payment_add' %}aria-current="page"{% endif %}>
+           {% if request.resolver_match.url_name == 'fees' or request.resolver_match.url_name == 'fee_add' or request.resolver_match.url_name == 'fee_detail' or request.resolver_match.url_name == 'payment_add' or request.resolver_match.url_name == 'fee_receipt' %}aria-current="page"{% endif %}>
           <i class="bi bi-wallet2" aria-hidden="true"></i><span>فیس شاگردان</span>
+        </a>
+        <a class="sidebar-link {% if request.resolver_match.url_name == 'fee_report' %}active{% endif %}"
+           href="{% url 'fee_report' %}" title="گزارش فیس‌ها"
+           {% if request.resolver_match.url_name == 'fee_report' %}aria-current="page"{% endif %}>
+          <i class="bi bi-receipt-cutoff" aria-hidden="true"></i><span>گزارش فیس‌ها</span>
         </a>
         {% endif %}
         {% if perms.Finance.view_teachersalaries %}
@@ -208,6 +213,7 @@
   {% endif %}
 
   <script src="{% static 'js/bootstrap.bundle.min.js' %}?v=20261129"></script>
+  <script src="{% static 'js/jalali-calendar.js' %}?v=20261128-1"></script>
   <script src="{% static 'js/school.js' %}?v=20261129-2"></script>
   {% block extra_js %}{% endblock %}
 </body>

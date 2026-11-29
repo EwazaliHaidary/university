@@ -16,7 +16,7 @@ from .models import (
     GradeAudit, GradeSheet, ResultPublication, SchoolSettings, Subject,
     TeacherAssignment,
 )
-from .services import annual_result, publish_class, reopen_sheet, save_grades
+from .services import annual_result, promote_students, publish_class, reopen_sheet, save_grades
 
 
 class GradeSecurityTests(TestCase):
@@ -154,6 +154,36 @@ class GradeSecurityTests(TestCase):
         self.assertTrue(result['complete'])
         self.assertEqual(result['percentage'], Decimal('49.00'))
         self.assertFalse(result['passed'])
+
+    def test_publication_never_promotes_students_automatically(self):
+        target_year = AcademicYear.objects.create(
+            name='۱۴۰۶', start_date=date(2027, 3, 21), end_date=date(2028, 3, 19),
+        )
+        Classroom.objects.create(grade=8, section='ب')
+        save_grades(self.teacher_user, self.course.pk, self.assessment.pk, {self.enrollment.pk: '75'}, 0, True)
+        publish_class(self.manager, self.year.pk, self.classroom.pk, self.assessment.pk)
+
+        self.enrollment.refresh_from_db()
+        self.assertEqual(self.enrollment.status, 'active')
+        self.assertFalse(Enrollment.objects.filter(student=self.student, year=target_year).exists())
+
+    def test_management_can_promote_a_selected_student(self):
+        target_year = AcademicYear.objects.create(
+            name='۱۴۰۶', start_date=date(2027, 3, 21), end_date=date(2028, 3, 19),
+        )
+        target_class = Classroom.objects.create(grade=8, section='ب')
+        manage_school = Permission.objects.get(content_type__app_label='school', codename='manage_school')
+        self.manager.user_permissions.add(manage_school)
+
+        count = promote_students(
+            self.manager, self.year, self.classroom, target_year, target_class, [self.enrollment.pk],
+        )
+
+        self.assertEqual(count, 1)
+        self.enrollment.refresh_from_db()
+        self.assertEqual(self.enrollment.status, 'promoted')
+        promoted = Enrollment.objects.get(student=self.student, year=target_year)
+        self.assertEqual(promoted.classroom, target_class)
 
     def test_assignment_identity_is_historical_and_only_one_active_exists(self):
         assignment = TeacherAssignment.objects.get(course=self.course)

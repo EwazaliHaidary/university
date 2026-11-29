@@ -61,6 +61,7 @@ class JalaliDateInput(forms.TextInput):
             "autocomplete": "off",
             "placeholder": "نمونه: ۱۴۰۵/۰۹/۰۷",
             "data-jalali": "date",
+            "data-jalali-today": jdatetime.date.today().strftime("%Y/%m/%d"),
         }
         defaults.update(attrs or {})
         super().__init__(defaults)
@@ -79,6 +80,7 @@ class JalaliDateTimeInput(forms.TextInput):
             "autocomplete": "off",
             "placeholder": "نمونه: ۱۴۰۵/۰۹/۰۷ ۰۸:۳۰",
             "data-jalali": "datetime",
+            "data-jalali-today": jdatetime.date.today().strftime("%Y/%m/%d"),
         }
         defaults.update(attrs or {})
         super().__init__(defaults)

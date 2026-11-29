@@ -10,8 +10,9 @@ from django.urls import reverse
 
 from students.models import Student
 from teacher.models import Teacher
+from Employee.models import Employee
 
-from .forms import StudentFees
+from .forms import SalaryForm, StudentFees
 from .models import TeacherSalaries, fee, paingFee
 
 
@@ -80,6 +81,13 @@ class FinanceTests(TestCase):
         self.assertTrue(response.context['form'].errors)
         self.assertEqual(self.charge.payments.count(), 1)
 
+    def test_receipt_requires_payment_history_permission(self):
+        payment = paingFee.objects.create(student_fee=self.charge, amount=200)
+        self.grant('view_fee')
+        self.assertEqual(self.client.get(reverse('fee_receipt', args=[payment.pk])).status_code, 403)
+        self.grant('view_paingfee')
+        self.assertEqual(self.client.get(reverse('fee_receipt', args=[payment.pk])).status_code, 200)
+
     def test_fee_list_uses_one_aggregate_for_totals(self):
         for month in ('ثور', 'جوزا'):
             fee.objects.create(student=self.student, fees=1000, total_fee=1000, month=month, year=1405)
@@ -87,12 +95,35 @@ class FinanceTests(TestCase):
             charges = list(fee.objects.with_totals())
             self.assertEqual([charge.remaining for charge in charges], [1000, 1000, 1000])
 
-    def test_new_charge_form_sets_legacy_amount_without_losing_total(self):
-        form = StudentFees({'student': self.student.pk, 'total_fee': 2500, 'month': 'ثور', 'year': 1405, 'pay_date': '2026-05-01T10:30'})
+    def test_new_charge_preserves_base_fee_and_requires_note_for_extra_amount(self):
+        data = {'student': self.student.pk, 'total_fee': 2500, 'month': 'ثور', 'year': 1405, 'pay_date': '2026-05-01T10:30'}
+        missing_note = StudentFees(data)
+        self.assertFalse(missing_note.is_valid())
+        self.assertIn('note', missing_note.errors)
+        form = StudentFees({**data, 'note': 'هزینهٔ ترانسپورت'})
         self.assertTrue(form.is_valid(), form.errors)
         charge = form.save()
         self.assertEqual(charge.total_fee, 2500)
-        self.assertEqual(charge.fees, 2500)
+        self.assertEqual(charge.fees, 1000)
+
+    def test_salary_accepts_exactly_one_teacher_or_employee(self):
+        employee = Employee.objects.create(
+            name='کارمند', last_name='اول', old_address='کابل', current_address='کابل',
+            DOB=date(1990, 1, 1), phone='0700000001',
+        )
+        form = SalaryForm({'employee': employee.pk, 'amount': 4500, 'month': 'حمل', 'year': 1405})
+        self.assertTrue(form.is_valid(), form.errors)
+        salary = form.save()
+        self.assertEqual(salary.employee, employee)
+        self.assertIsNone(salary.teacher)
+
+        invalid = SalaryForm({'employee': employee.pk, 'teacher': '', 'amount': 4500, 'month': 'ثور', 'year': 1405})
+        invalid.data = invalid.data.copy()
+        invalid.data['teacher'] = Teacher.objects.create(
+            name='استاد', last_name='دوم', subject='دری', address='کابل',
+            current_address='کابل', email='both@example.com', phone='0700000002', salary=1000,
+        ).pk
+        self.assertFalse(invalid.is_valid())
 
     def test_salary_report_filters_actual_queryset_by_month(self):
         teacher = Teacher.objects.create(name='استاد', last_name='اول', subject='ریاضی', address='کابل', current_address='کابل', email='salary@example.com', phone='0700000000', salary=1000)
@@ -109,6 +140,29 @@ class FinanceTests(TestCase):
         response = self.client.get(reverse('report'), {'year': 'not-a-year'})
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context['form'].errors)
+
+    def test_payment_redirects_to_printable_receipt(self):
+        self.grant('view_fee', 'add_paingfee', 'view_paingfee')
+        response = self.client.post(reverse('payment_add', args=[self.charge.pk]), {
+            'amount': 400, 'payment_date': '1405/02/11', 'note': 'نقد',
+        })
+        payment = self.charge.payments.get()
+        self.assertRedirects(response, reverse('fee_receipt', args=[payment.pk]))
+        receipt = self.client.get(reverse('fee_receipt', args=[payment.pk]))
+        self.assertContains(receipt, self.student.father_name)
+        self.assertContains(receipt, self.student.admission_number)
+        self.assertContains(receipt, '@page { size: A6', html=False, count=0)
+
+    def test_fee_report_includes_active_students_without_charge(self):
+        second = Student.objects.create(name='دوم', father_name='پدر', last_name='شاگرد', fees=500)
+        paingFee.objects.create(student_fee=self.charge, amount=400)
+        self.grant('view_fee')
+        response = self.client.get(reverse('fee_report'), {'year': 1405, 'month': 'حمل'})
+        self.assertEqual(response.status_code, 200)
+        rows = {row['student'].pk: row for row in response.context['rows']}
+        self.assertEqual(rows[self.student.pk]['unpaid'], 600)
+        self.assertEqual(rows[second.pk]['expected'], 500)
+        self.assertEqual(response.context['totals']['unpaid'], 1100)
 
     def test_payment_admin_cannot_change_or_delete_even_as_superuser(self):
         admin = get_user_model().objects.create_superuser(username='supervisor', password='test-supervisor-password', email='admin@example.com')

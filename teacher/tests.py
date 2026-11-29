@@ -1,6 +1,6 @@
 from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Group, Permission
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
@@ -27,6 +27,8 @@ class TeacherAccountTests(TestCase):
 
     def test_account_link_permission_exposes_only_eligible_accounts(self):
         self.editor.user_permissions.add(Permission.objects.get(codename="link_teacher_account"))
+        teachers_group, _ = Group.objects.get_or_create(name="Teachers")
+        self.other.groups.add(teachers_group)
         self.editor = get_user_model().objects.get(pk=self.editor.pk)
         form = TeacherForm(actor=self.editor)
         self.assertIn(self.other, form.fields["user"].queryset)

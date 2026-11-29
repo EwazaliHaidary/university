@@ -21,7 +21,14 @@ def current_shamsi_year():
 
 
 class TeacherSalaries(models.Model):
-    teacher = models.ForeignKey('teacher.Teacher', on_delete=models.PROTECT, verbose_name='استاد')
+    teacher = models.ForeignKey(
+        'teacher.Teacher', on_delete=models.PROTECT, null=True, blank=True,
+        verbose_name='استاد',
+    )
+    employee = models.ForeignKey(
+        'Employee.Employee', on_delete=models.PROTECT, null=True, blank=True,
+        verbose_name='کارمند',
+    )
     amount = models.DecimalField('مبلغ معاش', max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
     month = models.CharField('ماه', max_length=20, choices=MONTH_CHOICES)
     year = models.PositiveIntegerField('سال هجری شمسی', default=current_shamsi_year)
@@ -31,14 +38,38 @@ class TeacherSalaries(models.Model):
     class Meta:
         ordering = ['-year', '-pay_date', '-pk']
         constraints = [
-            models.UniqueConstraint(fields=['teacher', 'month', 'year'], name='unique_teacher_salary'),
+            models.UniqueConstraint(
+                fields=['teacher', 'month', 'year'],
+                condition=models.Q(teacher__isnull=False),
+                name='unique_teacher_salary',
+            ),
+            models.UniqueConstraint(
+                fields=['employee', 'month', 'year'],
+                condition=models.Q(employee__isnull=False),
+                name='unique_employee_salary',
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(teacher__isnull=False, employee__isnull=True)
+                    | models.Q(teacher__isnull=True, employee__isnull=False)
+                ),
+                name='salary_exactly_one_payee',
+            ),
             models.CheckConstraint(condition=models.Q(amount__gt=0), name='salary_amount_positive'),
         ]
-        verbose_name = 'معاش استاد'
-        verbose_name_plural = 'معاشات استادان'
+        verbose_name = 'معاش'
+        verbose_name_plural = 'معاشات استادان و کارمندان'
+
+    @property
+    def payee(self):
+        return self.teacher or self.employee
+
+    @property
+    def payee_type(self):
+        return 'استاد' if self.teacher_id else 'کارمند'
 
     def __str__(self):
-        return f'{self.teacher} — {self.year} / {self.month}'
+        return f'{self.payee} — {self.year} / {self.month}'
 
     def save(self, *args, **kwargs):
         self.full_clean()
@@ -61,6 +92,7 @@ class fee(models.Model):
     academic_year = models.ForeignKey('school.AcademicYear', on_delete=models.PROTECT, null=True, blank=True, verbose_name='سال تعلیمی')
     pay_date = models.DateTimeField('تاریخ سررسید', default=timezone.now)
     total_fee = models.PositiveIntegerField('فیس قابل پرداخت', validators=[MinValueValidator(1)])
+    note = models.CharField('توضیحات مبلغ اضافی', max_length=300, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     objects = FeeQuerySet.as_manager()
@@ -104,10 +136,12 @@ class fee(models.Model):
 
     def clean(self):
         super().clean()
+        if self.total_fee and self.fees is not None and self.total_fee > self.fees and not self.note.strip():
+            raise ValidationError({'note': 'برای مبلغ بیشتر از فیس اصلی، نوشتن توضیحات الزامی است.'})
         if self.pk:
             original = type(self).objects.get(pk=self.pk)
             if original.payments.exists():
-                fields = ('student_id', 'total_fee', 'fees', 'month', 'year', 'academic_year_id')
+                fields = ('student_id', 'total_fee', 'fees', 'note', 'month', 'year', 'academic_year_id')
                 if any(getattr(original, field) != getattr(self, field) for field in fields):
                     raise ValidationError('فیس دارای پرداخت قابل تغییر نیست؛ سوابق مالی باید حفظ شود.')
 

@@ -7,16 +7,21 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import PaymentForm, SalaryForm, StudentFees
-from .models import TeacherSalaries, fee
+from .models import TeacherSalaries, fee, paingFee
 
 
 @login_required
 @permission_required('Finance.view_teachersalaries', raise_exception=True)
 def Salari_list(request):
     search = request.GET.get('search', '').strip()
-    salaries = TeacherSalaries.objects.select_related('teacher', 'academic_year')
+    salaries = TeacherSalaries.objects.select_related('teacher', 'employee', 'academic_year')
     if search:
-        salaries = salaries.filter(Q(teacher__name__icontains=search) | Q(teacher__last_name__icontains=search))
+        salaries = salaries.filter(
+            Q(teacher__name__icontains=search)
+            | Q(teacher__last_name__icontains=search)
+            | Q(employee__name__icontains=search)
+            | Q(employee__last_name__icontains=search)
+        )
     page = Paginator(salaries, 30).get_page(request.GET.get('page'))
     return render(request, 'teacher_salary_list.html', {'page': page, 'search': search})
 
@@ -27,9 +32,9 @@ def Salary_add(request):
     form = SalaryForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         form.save()
-        messages.success(request, 'معاش استاد ثبت شد.')
+        messages.success(request, 'معاش ثبت شد.')
         return redirect('teacher_salary_list')
-    return render(request, 'finance_form.html', {'form': form, 'title': 'ثبت معاش استاد'})
+    return render(request, 'finance_form.html', {'form': form, 'title': 'ثبت معاش استاد یا کارمند'})
 
 
 @login_required
@@ -53,7 +58,7 @@ def Delete_salary(request, pk):
 @permission_required('Finance.view_fee', raise_exception=True)
 def ListStudentFee(request):
     from school.models import AcademicYear
-    charges = fee.objects.with_totals().select_related('student', 'academic_year')
+    charges = fee.objects.with_totals().select_related('student', 'academic_year').order_by('-year', '-pay_date', '-pk')
     search = request.GET.get('search', '').strip()
     academic_year = request.GET.get('academic_year', '')
     if search:
@@ -70,7 +75,15 @@ def ListStudentFee(request):
 @login_required
 @permission_required('Finance.add_fee', raise_exception=True)
 def fee_add(request):
-    form = StudentFees(request.POST or None)
+    from students.models import Student
+
+    selected_student = None
+    if request.method != 'POST' and request.GET.get('student', '').isdecimal():
+        selected_student = Student.objects.filter(
+            pk=request.GET['student'], status=Student.Status.ACTIVE,
+        ).first()
+    initial = {'student': selected_student, 'total_fee': selected_student.fees} if selected_student else None
+    form = StudentFees(request.POST or None, initial=initial)
     if request.method == 'POST' and form.is_valid():
         form.save()
         messages.success(request, 'فیس شاگرد ثبت شد.')
@@ -101,6 +114,25 @@ def payment_add(request, pk):
         except (IntegrityError, OperationalError):
             form.add_error(None, 'پرداخت هم‌زمان ثبت شده است؛ صفحه را تازه کرده و دوباره بررسی کنید.')
         else:
-            messages.success(request, 'پرداخت ثبت شد؛ رسید در تاریخچه محفوظ است.')
-            return redirect('fee_detail', pk=pk)
+            messages.success(request, 'پرداخت ثبت شد؛ بل اکنون آمادهٔ چاپ است.')
+            return redirect('fee_receipt', pk=payment.pk)
     return render(request, 'finance_form.html', {'form': form, 'title': f'پرداخت فیس {charge.student}', 'charge': charge})
+
+
+@login_required
+@permission_required(('Finance.view_fee', 'Finance.view_paingfee'), raise_exception=True)
+def fee_receipt(request, pk):
+    from school.models import SchoolSettings
+
+    payment = get_object_or_404(
+        paingFee.objects.select_related(
+            'student_fee__student', 'student_fee__academic_year', 'created_by',
+        ),
+        pk=pk,
+    )
+    charge = fee.objects.with_totals().get(pk=payment.student_fee_id)
+    return render(request, 'fee_receipt.html', {
+        'payment': payment,
+        'charge': charge,
+        'school': SchoolSettings.objects.first(),
+    })

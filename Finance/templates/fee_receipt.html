@@ -1,0 +1,54 @@
+{% load static school_dates %}
+<!doctype html>
+<html lang="fa-AF" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>بل فیس {{ payment.pk }}</title>
+  <link rel="stylesheet" href="{% static 'css/receipt.css' %}?v=20261128-1">
+</head>
+<body>
+  <div class="receipt-actions" aria-label="عملیات بل">
+    <button type="button" onclick="window.print()">چاپ بل</button>
+    <a href="{% url 'fee_detail' charge.pk %}">بازگشت</a>
+  </div>
+
+  <main class="receipt" aria-label="بل پرداخت فیس">
+    <header class="receipt-header">
+      {% if school.logo %}<img src="{{ school.logo.url }}" alt="نشان {{ school.name }}">{% endif %}
+      <div>
+        <h1>{{ school.name|default:'مکتب' }}</h1>
+        <p>{{ school.address|default:'—' }}</p>
+        {% if school.phone %}<p>تماس: {{ school.phone }}</p>{% endif %}
+      </div>
+      <div class="receipt-number">
+        <span>بل فیس</span>
+        <strong>#{{ payment.pk|stringformat:'06d' }}</strong>
+      </div>
+    </header>
+
+    <section class="receipt-grid">
+      <div><span>نام شاگرد</span><strong>{{ charge.student.name }} {{ charge.student.last_name }}</strong></div>
+      <div><span>نام پدر</span><strong>{{ charge.student.father_name }}</strong></div>
+      <div><span>نمبر مسلسل / اساس</span><strong>{{ charge.student.admission_number }}</strong></div>
+      <div><span>ماه و سال</span><strong>{{ charge.month }} {{ charge.year }}</strong></div>
+      <div><span>سال تعلیمی</span><strong>{{ charge.academic_year|default:'—' }}</strong></div>
+      <div><span>تاریخ پرداخت</span><strong>{{ payment.payment_date|shamsi }}</strong></div>
+    </section>
+
+    <section class="receipt-amounts">
+      <div><span>مبلغ این پرداخت</span><strong>{{ payment.amount }} افغانی</strong></div>
+      <div><span>مجموع پرداخت‌شده</span><strong>{{ charge.total_paid }} افغانی</strong></div>
+      <div><span>باقی‌مانده</span><strong>{{ charge.remaining }} افغانی</strong></div>
+    </section>
+
+    {% if payment.note %}<p class="receipt-note"><strong>یادداشت:</strong> {{ payment.note }}</p>{% endif %}
+    {% if school.print_details %}<p class="receipt-note">{{ school.print_details|linebreaksbr }}</p>{% endif %}
+
+    <footer class="receipt-footer">
+      <span>ثبت‌کننده: {% if payment.created_by %}{{ payment.created_by.get_full_name|default:payment.created_by.username }}{% else %}—{% endif %}</span>
+      <span>امضا و مهر: __________________</span>
+    </footer>
+  </main>
+</body>
+</html>

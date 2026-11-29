@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}گزارش فیس‌ها{% endblock %}
+{% block content %}
+<section class="page-panel">
+  <div class="section-heading">
+    <div><p class="eyebrow">گزارش مالی</p><h1>گزارش فیس شاگردان فعال</h1></div>
+  </div>
+
+  <form method="get" class="row g-3 mb-4">
+    {% for field in form %}
+    <div class="col-md-3">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+    {% endfor %}
+    <div class="col-md-3"><button class="btn btn-primary mt-4" type="submit">نمایش گزارش</button></div>
+  </form>
+
+  <div class="stats-grid compact-stats mb-4">
+    <article class="stat-card"><span>فیس اصلی</span><strong>{{ totals.base }}</strong><small>افغانی</small></article>
+    <article class="stat-card"><span>مبلغ قابل پرداخت</span><strong>{{ totals.expected }}</strong><small>افغانی</small></article>
+    <article class="stat-card"><span>پرداخت‌شده</span><strong>{{ totals.paid }}</strong><small>افغانی</small></article>
+    <article class="stat-card"><span>پرداخت‌نشده</span><strong>{{ totals.unpaid }}</strong><small>افغانی</small></article>
+  </div>
+
+  <p class="text-muted">دوره: {{ period_label }} · شاگردانی که هنوز ردیف فیس ندارند نیز بر اساس فیس اصلی‌شان محاسبه شده‌اند.</p>
+  <div class="table-responsive table-shell">
+    <table class="table table-striped align-middle">
+      <thead><tr><th>شاگرد</th><th>نمبر اساس</th><th>فیس ماهانه</th><th>فیس اصلی دوره</th><th>قابل پرداخت</th><th>پرداخت‌شده</th><th>پرداخت‌نشده</th><th>ماه‌های ثبت‌شده</th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td>{{ row.student.name }} {{ row.student.last_name }}<br><small>فرزند {{ row.student.father_name }}</small></td>
+          <td>{{ row.student.admission_number }}</td>
+          <td>{{ row.monthly_fee }}</td><td>{{ row.base_total }}</td><td>{{ row.expected }}</td>
+          <td>{{ row.paid }}</td><td><strong>{{ row.unpaid }}</strong></td><td>{{ row.registered_months }}</td>
+        </tr>
+      {% empty %}<tr><td colspan="8">شاگرد فعال موجود نیست یا فیلتر معتبر نیست.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

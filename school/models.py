@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Q, F
 
 
@@ -46,6 +46,14 @@ class AcademicYear(ValidatedModel):
             models.CheckConstraint(condition=Q(end_date__gte=F('start_date')), name='school_year_dates'),
             models.UniqueConstraint(fields=['is_active'], condition=Q(is_active=True), name='school_one_active_year'),
         ]
+
+    def save(self, *args, **kwargs):
+        # The partial unique constraint allows only one active year. Deactivate
+        # the previous year in the same transaction before activating this one.
+        with transaction.atomic():
+            if self.is_active:
+                AcademicYear.objects.filter(is_active=True).exclude(pk=self.pk).update(is_active=False)
+            return super().save(*args, **kwargs)
 
     def __str__(self):
         return self.name

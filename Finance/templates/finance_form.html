@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block content %}
 <section class="page-panel">
   <h1>{{ title }}</h1>
@@ -9,6 +10,11 @@
     {% for field in form %}
     <div class="mb-3">
       {{ field.label_tag }} {{ field }}
+      {% if field.name == 'student' %}
+      <div class="form-hint-card mt-2" data-student-fee-hint hidden>
+        فیس اصلی ماهانه: <strong data-student-base-fee>۰</strong> افغانی
+      </div>
+      {% endif %}
       {% if field.help_text %}<small class="text-muted">{{ field.help_text }}</small>{% endif %}
       {{ field.errors }}
     </div>
@@ -16,4 +22,8 @@
     <button class="btn btn-primary" type="submit">ثبت</button>
   </form>
 </section>
+{% endblock %}
+{% block extra_js %}
+  {{ block.super }}
+  {% if form.student %}<script src="{% static 'js/fee-form.js' %}?v=20261128-1"></script>{% endif %}
 {% endblock %}

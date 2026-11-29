@@ -5,6 +5,7 @@ from django.db.models import Q
 from .forms import TeacherForm
 from django.core.paginator import Paginator
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 @login_required 
 @permission_required('teacher.view_teacher', raise_exception=True)
 def dashboard(request):
@@ -45,7 +46,10 @@ def addTeacher(request):
             messages.success(request, 'شما موفقانه یک استاد اضافه کردید')
             return redirect('teacher_list')
     else:
-        form = TeacherForm(actor=request.user)
+        selected_user = None
+        if request.GET.get('user', '').isdecimal():
+            selected_user = get_user_model().objects.filter(pk=request.GET['user'], is_active=True).first()
+        form = TeacherForm(actor=request.user, selected_user=selected_user)
 
     context = {
         'form':form

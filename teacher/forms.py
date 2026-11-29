@@ -12,14 +12,22 @@ class TeacherForm(forms.ModelForm):
         model = Teacher
         fields = ["name", "last_name", "subject", "address", "current_address", "email", "phone", "salary", "photo", "is_active", "user"]
 
-    def __init__(self, *args, actor=None, **kwargs):
+    def __init__(self, *args, actor=None, selected_user=None, **kwargs):
         super().__init__(*args, **kwargs)
         if not actor or not actor.has_perm("teacher.link_teacher_account"):
             self.fields.pop("user")
         else:
             self.fields["user"].queryset = get_user_model().objects.filter(
-                Q(teacher_profile__isnull=True) | Q(pk=self.instance.user_id), is_active=True
-            ).order_by("username")
+                Q(groups__name="Teachers") | Q(pk=self.instance.user_id),
+                Q(teacher_profile__isnull=True) | Q(pk=self.instance.user_id),
+                is_active=True,
+            ).distinct().order_by("username")
+            if selected_user and self.fields["user"].queryset.filter(pk=selected_user.pk).exists():
+                self.initial["user"] = selected_user
+                if not self.is_bound and not self.instance.pk:
+                    self.initial.setdefault("name", selected_user.first_name)
+                    self.initial.setdefault("last_name", selected_user.last_name)
+                    self.initial.setdefault("email", selected_user.email)
         for field in self.fields.values():
             field.widget.attrs["class"] = "form-check-input" if isinstance(field.widget, forms.CheckboxInput) else "form-control"
 

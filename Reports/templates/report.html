@@ -1,15 +1,15 @@
 {% extends 'base.html' %}
 {% block content %}
 <section class="page-panel">
-  <h1>گزارش معاشات استادان</h1>
+  <h1>گزارش معاشات استادان و کارمندان</h1>
   <form method="get" class="row g-3 mb-4">
     {% for field in form %}<div class="col-md-3">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
     <div class="col-md-3"><button class="btn btn-primary mt-4">نمایش گزارش</button></div>
   </form>
   <p><strong>مجموع معاش: {{ total_salary }} افغانی</strong></p>
   <div class="table-responsive"><table class="table table-striped">
-    <thead><tr><th>استاد</th><th>ماه</th><th>سال هجری شمسی</th><th>سال تعلیمی</th><th>معاش</th></tr></thead>
-    <tbody>{% for row in salary %}<tr><td>{{ row.teacher }}</td><td>{{ row.month }}</td><td>{{ row.year }}</td><td>{{ row.academic_year|default:'سابقه قدیمی' }}</td><td>{{ row.amount }}</td></tr>{% empty %}<tr><td colspan="5">معاشی مطابق فیلترها موجود نیست.</td></tr>{% endfor %}</tbody>
+    <thead><tr><th>دریافت‌کننده</th><th>نوع</th><th>ماه</th><th>سال هجری شمسی</th><th>سال تعلیمی</th><th>معاش</th></tr></thead>
+    <tbody>{% for row in salary %}<tr><td>{{ row.payee }}</td><td>{{ row.payee_type }}</td><td>{{ row.month }}</td><td>{{ row.year }}</td><td>{{ row.academic_year|default:'سابقه قدیمی' }}</td><td>{{ row.amount }}</td></tr>{% empty %}<tr><td colspan="6">معاشی مطابق فیلترها موجود نیست.</td></tr>{% endfor %}</tbody>
   </table></div>
 </section>
 {% endblock %}

@@ -2,14 +2,14 @@
 {% load school_dates %}
 {% block content %}
 <section class="page-panel">
-  <h1>معاشات استادان</h1>
+  <h1>معاشات استادان و کارمندان</h1>
   {% if perms.Finance.add_teachersalaries %}<a class="btn btn-primary" href="{% url 'teacher_salary_add' %}">ثبت معاش</a>{% endif %}
   <a class="btn btn-outline-secondary" href="{% url 'report' %}">گزارش معاشات</a>
-  <form method="get" class="my-3"><label for="salary-search">نام استاد</label><div class="input-group"><input id="salary-search" name="search" class="form-control" value="{{ search }}"><button class="btn btn-secondary">جستجو</button></div></form>
+  <form method="get" class="my-3"><label for="salary-search">نام استاد یا کارمند</label><div class="input-group"><input id="salary-search" name="search" class="form-control" value="{{ search }}"><button class="btn btn-secondary">جستجو</button></div></form>
   <p>{{ page.paginator.count }} معاش ثبت‌شده · مبالغ به افغانی است.</p>
   <div class="table-responsive"><table class="table table-striped">
-    <thead><tr><th>استاد</th><th>مبلغ</th><th>ماه / سال شمسی</th><th>سال تعلیمی</th><th>تاریخ هجری شمسی</th><th>عملیات</th></tr></thead>
-    <tbody>{% for salary in page %}<tr><td>{{ salary.teacher }}</td><td>{{ salary.amount }}</td><td>{{ salary.month }} {{ salary.year }}</td><td>{{ salary.academic_year|default:'سابقه قدیمی' }}</td><td>{{ salary.pay_date|shamsi }}</td><td>{% if perms.Finance.change_teachersalaries %}<a href="{% url 'teacher_salary_update' salary.pk %}">ویرایش</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="6">معاشی یافت نشد.</td></tr>{% endfor %}</tbody>
+    <thead><tr><th>دریافت‌کننده</th><th>نوع</th><th>مبلغ</th><th>ماه / سال شمسی</th><th>سال تعلیمی</th><th>تاریخ هجری شمسی</th><th>عملیات</th></tr></thead>
+    <tbody>{% for salary in page %}<tr><td>{{ salary.payee }}</td><td>{{ salary.payee_type }}</td><td>{{ salary.amount }}</td><td>{{ salary.month }} {{ salary.year }}</td><td>{{ salary.academic_year|default:'سابقه قدیمی' }}</td><td>{{ salary.pay_date|shamsi }}</td><td>{% if perms.Finance.change_teachersalaries %}<a href="{% url 'teacher_salary_update' salary.pk %}">ویرایش</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="7">معاشی یافت نشد.</td></tr>{% endfor %}</tbody>
   </table></div>
   {% include 'finance_pagination.html' %}
 </section>

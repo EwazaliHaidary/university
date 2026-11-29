@@ -5,8 +5,8 @@ from django.db import transaction
 from django.db.models import Max
 
 from .models import (
-    Assessment, Course, Enrollment, Grade, GradeAudit, GradeSheet,
-    ResultPublication, SchoolSettings, TeacherAssignment,
+    AcademicYear, Assessment, Classroom, Course, Enrollment, Grade, GradeAudit,
+    GradeSheet, ResultPublication, SchoolSettings, TeacherAssignment,
 )
 
 
