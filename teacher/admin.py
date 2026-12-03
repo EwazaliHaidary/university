@@ -10,7 +10,9 @@ class TeacherAdmin(admin.ModelAdmin):
     search_fields = ("name", "last_name", "user__username")
 
     def get_readonly_fields(self, request, obj=None):
-        return () if request.user.has_perm("teacher.link_teacher_account") else ("user",)
+        return (
+            () if request.user.has_perm("teacher.link_teacher_account") else ("user",)
+        )
 
     def has_delete_permission(self, request, obj=None):
         return False

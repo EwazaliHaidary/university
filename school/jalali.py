@@ -13,7 +13,6 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-
 PERSIAN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 DATE_PATTERN = re.compile(
     r"^(?P<year>\d{4})[/-](?P<month>\d{1,2})[/-](?P<day>\d{1,2})"
@@ -110,9 +109,13 @@ class JalaliDateField(forms.DateField):
             parts = {key: int(match.group(key)) for key in ("year", "month", "day")}
             if 1200 <= parts["year"] <= 1600:
                 try:
-                    return jdatetime.date(parts["year"], parts["month"], parts["day"]).togregorian()
+                    return jdatetime.date(
+                        parts["year"], parts["month"], parts["day"]
+                    ).togregorian()
                 except ValueError as exc:
-                    raise ValidationError(self.error_messages["invalid"], code="invalid") from exc
+                    raise ValidationError(
+                        self.error_messages["invalid"], code="invalid"
+                    ) from exc
 
         return super().to_python(normalized.replace("/", "-"))
 
@@ -134,13 +137,19 @@ class JalaliDateTimeField(forms.DateTimeField):
             parts = {key: int(match.group(key)) for key in ("year", "month", "day")}
             if 1200 <= parts["year"] <= 1600:
                 try:
-                    gregorian = jdatetime.date(parts["year"], parts["month"], parts["day"]).togregorian()
+                    gregorian = jdatetime.date(
+                        parts["year"], parts["month"], parts["day"]
+                    ).togregorian()
                 except ValueError as exc:
-                    raise ValidationError(self.error_messages["invalid"], code="invalid") from exc
+                    raise ValidationError(
+                        self.error_messages["invalid"], code="invalid"
+                    ) from exc
                 hour = int(match.group("hour") or 0)
                 minute = int(match.group("minute") or 0)
                 second = int(match.group("second") or 0)
-                normalized = f"{gregorian.isoformat()} {hour:02d}:{minute:02d}:{second:02d}"
+                normalized = (
+                    f"{gregorian.isoformat()} {hour:02d}:{minute:02d}:{second:02d}"
+                )
 
         return super().to_python(normalized.replace("/", "-"))
 

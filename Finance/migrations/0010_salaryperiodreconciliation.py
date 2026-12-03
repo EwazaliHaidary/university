@@ -10,28 +10,113 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('Employee', '0003_employee_salary'),
-        ('Finance', '0009_fee_period_needs_review_fee_period_review_reason_and_more'),
-        ('teacher', '0002_school_teacher'),
+        ("Employee", "0003_employee_salary"),
+        ("Finance", "0009_fee_period_needs_review_fee_period_review_reason_and_more"),
+        ("teacher", "0002_school_teacher"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='SalaryPeriodReconciliation',
+            name="SalaryPeriodReconciliation",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('month', models.CharField(choices=[('حمل', 'حمل'), ('ثور', 'ثور'), ('جوزا', 'جوزا'), ('سرطان', 'سرطان'), ('اسد', 'اسد'), ('سنبله', 'سنبله'), ('میزان', 'میزان'), ('عقرب', 'عقرب'), ('قوس', 'قوس'), ('جدی', 'جدی'), ('دلو', 'دلو'), ('حوت', 'حوت')], max_length=20)),
-                ('year', models.PositiveIntegerField()),
-                ('base', models.DecimalField(decimal_places=2, max_digits=12, validators=[django.core.validators.MinValueValidator(Decimal('0.01'))])),
-                ('reason', models.TextField()),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('actor', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to=settings.AUTH_USER_MODEL)),
-                ('employee', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='Employee.employee')),
-                ('teacher', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='teacher.teacher')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "month",
+                    models.CharField(
+                        choices=[
+                            ("حمل", "حمل"),
+                            ("ثور", "ثور"),
+                            ("جوزا", "جوزا"),
+                            ("سرطان", "سرطان"),
+                            ("اسد", "اسد"),
+                            ("سنبله", "سنبله"),
+                            ("میزان", "میزان"),
+                            ("عقرب", "عقرب"),
+                            ("قوس", "قوس"),
+                            ("جدی", "جدی"),
+                            ("دلو", "دلو"),
+                            ("حوت", "حوت"),
+                        ],
+                        max_length=20,
+                    ),
+                ),
+                ("year", models.PositiveIntegerField()),
+                (
+                    "base",
+                    models.DecimalField(
+                        decimal_places=2,
+                        max_digits=12,
+                        validators=[
+                            django.core.validators.MinValueValidator(Decimal("0.01"))
+                        ],
+                    ),
+                ),
+                ("reason", models.TextField()),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "actor",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "employee",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="Employee.employee",
+                    ),
+                ),
+                (
+                    "teacher",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="teacher.teacher",
+                    ),
+                ),
             ],
             options={
-                'constraints': [models.CheckConstraint(condition=models.Q(models.Q(('employee__isnull', True), ('teacher__isnull', False)), models.Q(('employee__isnull', False), ('teacher__isnull', True)), _connector='OR'), name='reconcile_salary_one_payee'), models.UniqueConstraint(condition=models.Q(('teacher__isnull', False)), fields=('teacher', 'month', 'year'), name='reconcile_salary_teacher_period'), models.UniqueConstraint(condition=models.Q(('employee__isnull', False)), fields=('employee', 'month', 'year'), name='reconcile_salary_employee_period'), models.CheckConstraint(condition=models.Q(('base__gt', 0)), name='reconcile_salary_positive_base')],
+                "constraints": [
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            models.Q(
+                                ("employee__isnull", True), ("teacher__isnull", False)
+                            ),
+                            models.Q(
+                                ("employee__isnull", False), ("teacher__isnull", True)
+                            ),
+                            _connector="OR",
+                        ),
+                        name="reconcile_salary_one_payee",
+                    ),
+                    models.UniqueConstraint(
+                        condition=models.Q(("teacher__isnull", False)),
+                        fields=("teacher", "month", "year"),
+                        name="reconcile_salary_teacher_period",
+                    ),
+                    models.UniqueConstraint(
+                        condition=models.Q(("employee__isnull", False)),
+                        fields=("employee", "month", "year"),
+                        name="reconcile_salary_employee_period",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(("base__gt", 0)),
+                        name="reconcile_salary_positive_base",
+                    ),
+                ],
             },
         ),
     ]

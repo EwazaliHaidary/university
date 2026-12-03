@@ -6,36 +6,45 @@ from django.db import migrations, models
 
 
 def flag_existing_periods(apps, schema_editor):
-    apps.get_model('Finance', 'fee').objects.using(schema_editor.connection.alias).update(period_needs_review=True)
+    apps.get_model("Finance", "fee").objects.using(
+        schema_editor.connection.alias
+    ).update(period_needs_review=True)
 
 
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('Finance', '0008_paingfee_snapshot_base_paingfee_snapshot_remaining_and_more'),
+        ("Finance", "0008_paingfee_snapshot_base_paingfee_snapshot_remaining_and_more"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='fee',
-            name='period_needs_review',
+            model_name="fee",
+            name="period_needs_review",
             field=models.BooleanField(default=False, editable=False),
         ),
         migrations.AddField(
-            model_name='fee',
-            name='period_review_reason',
+            model_name="fee",
+            name="period_review_reason",
             field=models.TextField(blank=True, editable=False),
         ),
         migrations.AddField(
-            model_name='fee',
-            name='period_reviewed_at',
+            model_name="fee",
+            name="period_reviewed_at",
             field=models.DateTimeField(blank=True, editable=False, null=True),
         ),
         migrations.AddField(
-            model_name='fee',
-            name='period_reviewed_by',
-            field=models.ForeignKey(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='+', to=settings.AUTH_USER_MODEL),
+            model_name="fee",
+            name="period_reviewed_by",
+            field=models.ForeignKey(
+                blank=True,
+                editable=False,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="+",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.RunPython(flag_existing_periods, migrations.RunPython.noop),
     ]

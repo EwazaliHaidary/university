@@ -17,7 +17,19 @@ def validate_phone(value):
 class StudentForm(forms.ModelForm):
     class Meta:
         model = Student
-        fields = ["name", "father_name", "last_name", "guardian_name", "guardian_phone", "phone", "email", "address", "DOB", "fees", "status"]
+        fields = [
+            "name",
+            "father_name",
+            "last_name",
+            "guardian_name",
+            "guardian_phone",
+            "phone",
+            "email",
+            "address",
+            "DOB",
+            "fees",
+            "status",
+        ]
         widgets = {"DOB": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
 
     def __init__(self, *args, **kwargs):
@@ -34,13 +46,25 @@ class StudentForm(forms.ModelForm):
 
     def clean_email(self):
         email = self.cleaned_data.get("email") or None
-        if email and Student.objects.filter(email=email).exclude(pk=self.instance.pk).exists():
+        if (
+            email
+            and Student.objects.filter(email=email)
+            .exclude(pk=self.instance.pk)
+            .exists()
+        ):
             raise ValidationError("این ایمیل قبلاً ثبت شده است.")
         return email
 
     def clean(self):
         data = super().clean()
-        names = {field: data.get(field) for field in ("name", "father_name", "last_name")}
-        if all(names.values()) and Student.objects.filter(**names).exclude(pk=self.instance.pk).exists():
-            raise ValidationError("شاگردی با همین نام، نام پدر و تخلص قبلاً ثبت شده است.")
+        names = {
+            field: data.get(field) for field in ("name", "father_name", "last_name")
+        }
+        if (
+            all(names.values())
+            and Student.objects.filter(**names).exclude(pk=self.instance.pk).exists()
+        ):
+            raise ValidationError(
+                "شاگردی با همین نام، نام پدر و تخلص قبلاً ثبت شده است."
+            )
         return data

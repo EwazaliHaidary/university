@@ -7,27 +7,34 @@ class Migration(migrations.Migration):
 
     initial = True
 
-    dependencies = [
-    ]
+    dependencies = []
 
     operations = [
         migrations.CreateModel(
-            name='Student',
+            name="Student",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=100)),
-                ('father_name', models.CharField(max_length=100)),
-                ('last_name', models.CharField(max_length=100)),
-                ('email', models.EmailField(max_length=254, unique=True)),
-                ('phone', models.CharField(blank=True, max_length=100)),
-                ('address', models.CharField(blank=True, max_length=200)),
-                ('fees', models.PositiveBigIntegerField()),
-                ('DOB', models.DateField(blank=True, null=True)),
-                ('enrollment_date', models.DateField(auto_now_add=True)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=100)),
+                ("father_name", models.CharField(max_length=100)),
+                ("last_name", models.CharField(max_length=100)),
+                ("email", models.EmailField(max_length=254, unique=True)),
+                ("phone", models.CharField(blank=True, max_length=100)),
+                ("address", models.CharField(blank=True, max_length=200)),
+                ("fees", models.PositiveBigIntegerField()),
+                ("DOB", models.DateField(blank=True, null=True)),
+                ("enrollment_date", models.DateField(auto_now_add=True)),
             ],
             options={
-                'ordering': ['name'],
-                'unique_together': {('name', 'father_name', 'last_name')},
+                "ordering": ["name"],
+                "unique_together": {("name", "father_name", "last_name")},
             },
         ),
     ]

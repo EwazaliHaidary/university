@@ -15,9 +15,12 @@ def Student_list(request):
     students = Student.objects.all()
     if search:
         students = students.filter(
-            Q(name__icontains=search) | Q(father_name__icontains=search)
-            | Q(last_name__icontains=search) | Q(phone__icontains=search)
-            | Q(admission_number__icontains=search) | Q(guardian_phone__icontains=search)
+            Q(name__icontains=search)
+            | Q(father_name__icontains=search)
+            | Q(last_name__icontains=search)
+            | Q(phone__icontains=search)
+            | Q(admission_number__icontains=search)
+            | Q(guardian_phone__icontains=search)
         )
     page = Paginator(students, 20).get_page(request.GET.get("page"))
     return render(request, "student_list.html", {"seek_page": page, "search": search})
@@ -29,7 +32,9 @@ def add_student(request):
     form = StudentForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         student = form.save()
-        messages.success(request, f"شاگرد با نمبر اساس {student.admission_number} ثبت شد.")
+        messages.success(
+            request, f"شاگرد با نمبر اساس {student.admission_number} ثبت شد."
+        )
         return redirect("student_list")
     return render(request, "student_add.html", {"form": form})
 

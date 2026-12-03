@@ -6,20 +6,32 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('Finance', '0003_fee_total_fee_alter_paingfee_student_fee'),
+        ("Finance", "0003_fee_total_fee_alter_paingfee_student_fee"),
     ]
 
     operations = [
         migrations.AlterModelOptions(
-            name='fee',
-            options={'ordering': ['-year', '-pk'], 'verbose_name': 'فیس شاگرد', 'verbose_name_plural': 'فیس شاگردان'},
+            name="fee",
+            options={
+                "ordering": ["-year", "-pk"],
+                "verbose_name": "فیس شاگرد",
+                "verbose_name_plural": "فیس شاگردان",
+            },
         ),
         migrations.AlterModelOptions(
-            name='paingfee',
-            options={'ordering': ['-payment_date', '-pk'], 'verbose_name': 'پرداخت فیس', 'verbose_name_plural': 'پرداخت\u200cهای فیس'},
+            name="paingfee",
+            options={
+                "ordering": ["-payment_date", "-pk"],
+                "verbose_name": "پرداخت فیس",
+                "verbose_name_plural": "پرداخت\u200cهای فیس",
+            },
         ),
         migrations.AlterModelOptions(
-            name='teachersalaries',
-            options={'ordering': ['-year', '-pay_date', '-pk'], 'verbose_name': 'معاش استاد', 'verbose_name_plural': 'معاشات استادان'},
+            name="teachersalaries",
+            options={
+                "ordering": ["-year", "-pay_date", "-pk"],
+                "verbose_name": "معاش استاد",
+                "verbose_name_plural": "معاشات استادان",
+            },
         ),
     ]

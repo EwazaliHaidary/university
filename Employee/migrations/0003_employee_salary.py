@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('Employee', '0002_employee_status'),
+        ("Employee", "0002_employee_status"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='employee',
-            name='salary',
-            field=models.PositiveIntegerField(default=0, verbose_name='معاش'),
+            model_name="employee",
+            name="salary",
+            field=models.PositiveIntegerField(default=0, verbose_name="معاش"),
         ),
     ]

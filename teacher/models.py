@@ -6,7 +6,14 @@ class Teacher(models.Model):
     name = models.CharField("نام", max_length=100)
     last_name = models.CharField("تخلص", max_length=100)
     subject = models.CharField("مضمون در سوابق قدیمی", max_length=100, blank=True)
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="teacher_profile", verbose_name="حساب ورود")
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="teacher_profile",
+        verbose_name="حساب ورود",
+    )
     is_active = models.BooleanField("فعال", default=True)
     address = models.CharField("آدرس اصلی", max_length=255)
     current_address = models.CharField("آدرس فعلی", max_length=255)

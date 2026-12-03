@@ -25,17 +25,47 @@ from .pdf import build_report_pdf
 
 def sample_payload(admission="ST-PDF-001", name="احمد", subject_count=4):
     return {
-        "school": {"name": "مکتب دانش", "address": "کابل، افغانستان", "phone": "0700000000", "print_details": "تعلیم، دانش و آیندهٔ روشن", "logo": ""},
-        "student": {"name": name, "last_name": "احمدی", "father_name": "محمد", "admission_number": admission},
-        "classroom": "7-A", "year": "1405", "assessment": "امتحان نهایی",
-        "rows": [{"subject": f"ریاضی {index + 1}", "marks": "75.00", "maximum": "100.00", "passed": True, "weight": "1"} for index in range(subject_count)],
-        "total": str(subject_count * 75), "maximum": str(subject_count * 100), "percentage": "75.00", "passed": True,
+        "school": {
+            "name": "مکتب دانش",
+            "address": "کابل، افغانستان",
+            "phone": "0700000000",
+            "print_details": "تعلیم، دانش و آیندهٔ روشن",
+            "logo": "",
+        },
+        "student": {
+            "name": name,
+            "last_name": "احمدی",
+            "father_name": "محمد",
+            "admission_number": admission,
+        },
+        "classroom": "7-A",
+        "year": "1405",
+        "assessment": "امتحان نهایی",
+        "rows": [
+            {
+                "subject": f"ریاضی {index + 1}",
+                "marks": "75.00",
+                "maximum": "100.00",
+                "passed": True,
+                "weight": "1",
+            }
+            for index in range(subject_count)
+        ],
+        "total": str(subject_count * 75),
+        "maximum": str(subject_count * 100),
+        "percentage": "75.00",
+        "passed": True,
     }
 
 
 class PdfRenderingTests(SimpleTestCase):
     def publication(self, pk=1, **kwargs):
-        return SimpleNamespace(pk=pk, version=1, published_at=timezone.now(), payload=sample_payload(**kwargs))
+        return SimpleNamespace(
+            pk=pk,
+            version=1,
+            published_at=timezone.now(),
+            payload=sample_payload(**kwargs),
+        )
 
     def test_single_report_embeds_font_and_contains_identifier(self):
         with build_report_pdf([self.publication()]) as stream:
@@ -44,10 +74,15 @@ class PdfRenderingTests(SimpleTestCase):
             self.assertIn("ST-PDF-001", document.pages[0].extract_text())
             fonts = document.pages[0]["/Resources"]["/Font"].get_object().values()
             embedded = [font.get_object().get("/FontDescriptor") for font in fonts]
-            self.assertTrue(any(item and "/FontFile2" in item.get_object() for item in embedded))
+            self.assertTrue(
+                any(item and "/FontFile2" in item.get_object() for item in embedded)
+            )
 
     def test_long_report_continues_and_next_student_starts_new_page(self):
-        records = [self.publication(subject_count=80), self.publication(pk=2, admission="ST-PDF-002")]
+        records = [
+            self.publication(subject_count=80),
+            self.publication(pk=2, admission="ST-PDF-002"),
+        ]
         with build_report_pdf(iter(records)) as stream:
             document = PdfReader(stream)
             self.assertGreater(len(document.pages), 2)
@@ -59,20 +94,40 @@ class PdfRenderingTests(SimpleTestCase):
 class PublishedReportTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.manager = get_user_model().objects.create_superuser("report-manager", "manager@example.test", "Example-password-429!")
+        cls.manager = get_user_model().objects.create_superuser(
+            "report-manager", "manager@example.test", "Example-password-429!"
+        )
         cls.outsider = get_user_model().objects.create_user("report-outsider")
-        cls.year = AcademicYear.objects.create(name="1405", start_date=date(2026, 3, 21), end_date=date(2027, 3, 20))
+        cls.year = AcademicYear.objects.create(
+            name="1405", start_date=date(2026, 3, 21), end_date=date(2027, 3, 20)
+        )
         cls.classroom = Classroom.objects.create(grade=7, section="A")
         cls.assessment = Assessment.objects.create(year=cls.year, name="Final")
         cls.publications = []
         for index in range(3):
-            student = Student.objects.create(name=f"Student {index}", father_name="Father", last_name="Family", fees=0)
-            enrollment = Enrollment.objects.create(student=student, year=cls.year, classroom=cls.classroom)
+            student = Student.objects.create(
+                name=f"Student {index}",
+                father_name="Father",
+                last_name="Family",
+                fees=0,
+            )
+            enrollment = Enrollment.objects.create(
+                student=student, year=cls.year, classroom=cls.classroom
+            )
             if index < 2:
-                publication = ResultPublication.objects.create(enrollment=enrollment, assessment=cls.assessment, version=1,
-                    payload=sample_payload(admission=f"ST-REPORT-{index}"), published_by=cls.manager)
+                publication = ResultPublication.objects.create(
+                    enrollment=enrollment,
+                    assessment=cls.assessment,
+                    version=1,
+                    payload=sample_payload(admission=f"ST-REPORT-{index}"),
+                    published_by=cls.manager,
+                )
                 cls.publications.append(publication)
-        cls.filters = {"year": cls.year.pk, "assessment": cls.assessment.pk, "classroom": cls.classroom.pk}
+        cls.filters = {
+            "year": cls.year.pk,
+            "assessment": cls.assessment.pk,
+            "classroom": cls.classroom.pk,
+        }
 
     def test_bulk_contains_only_published_students(self):
         self.client.force_login(self.manager)
@@ -89,19 +144,36 @@ class PublishedReportTests(TestCase):
 
     def test_direct_pdf_requires_authorized_user(self):
         self.client.force_login(self.outsider)
-        response = self.client.get(reverse("school:report_pdf", args=[self.publications[0].pk]))
+        response = self.client.get(
+            reverse("school:report_pdf", args=[self.publications[0].pk])
+        )
         self.assertEqual(response.status_code, 403)
-        self.assertEqual(self.client.get(reverse("school:bulk_report_pdf"), self.filters).status_code, 403)
+        self.assertEqual(
+            self.client.get(
+                reverse("school:bulk_report_pdf"), self.filters
+            ).status_code,
+            403,
+        )
 
     def test_latest_publication_replaces_older_version_in_bulk(self):
         original = self.publications[0]
         ResultPublication.objects.filter(pk=original.pk).update(current=False)
         payload = sample_payload(admission="ST-CORRECTED")
-        ResultPublication.objects.create(enrollment=original.enrollment, assessment=self.assessment,
-            version=2, payload=payload, published_by=self.manager)
+        ResultPublication.objects.create(
+            enrollment=original.enrollment,
+            assessment=self.assessment,
+            version=2,
+            payload=payload,
+            published_by=self.manager,
+        )
         self.client.force_login(self.manager)
         response = self.client.get(reverse("school:bulk_report_pdf"), self.filters)
-        text = "\n".join(page.extract_text() for page in PdfReader(io.BytesIO(b"".join(response.streaming_content))).pages)
+        text = "\n".join(
+            page.extract_text()
+            for page in PdfReader(
+                io.BytesIO(b"".join(response.streaming_content))
+            ).pages
+        )
         response.close()
         self.assertIn("ST-CORRECTED", text)
         self.assertNotIn("ST-REPORT-0", text)
@@ -114,7 +186,9 @@ class PublishedReportTests(TestCase):
         empty = {**self.filters, "section": "B"}
         response = self.client.get(reverse("school:bulk_reports"), empty)
         self.assertEqual(response.context["count"], 0)
-        self.assertEqual(self.client.get(reverse("school:bulk_report_pdf"), empty).status_code, 400)
+        self.assertEqual(
+            self.client.get(reverse("school:bulk_report_pdf"), empty).status_code, 400
+        )
 
     def test_backup_command_rejects_non_admin(self):
         with self.assertRaises(CommandError):
@@ -133,7 +207,9 @@ class BackupRestoreTests(SimpleTestCase):
         (self.media / "photo.jpg").write_bytes(b"original-photo")
         with closing(sqlite3.connect(self.database)) as db:
             db.execute("CREATE TABLE django_migrations (app TEXT, name TEXT)")
-            db.execute("INSERT INTO django_migrations VALUES ('students', '0001_initial')")
+            db.execute(
+                "INSERT INTO django_migrations VALUES ('students', '0001_initial')"
+            )
             db.execute("CREATE TABLE auth_user (id INTEGER PRIMARY KEY, username TEXT)")
             db.execute("INSERT INTO auth_user VALUES (1, 'original-admin')")
             db.commit()
@@ -141,7 +217,9 @@ class BackupRestoreTests(SimpleTestCase):
     def test_roundtrip_restores_data_and_media_and_keeps_safety_backup(self):
         archive = create_backup(self.database, self.media, self.backups)
         manifest = validate_backup(archive)
-        self.assertEqual(set(manifest["files"]), {"database.sqlite3", "media/photo.jpg"})
+        self.assertEqual(
+            set(manifest["files"]), {"database.sqlite3", "media/photo.jpg"}
+        )
         with closing(sqlite3.connect(self.database)) as db:
             db.execute("UPDATE auth_user SET username='changed'")
             db.commit()
@@ -151,16 +229,24 @@ class BackupRestoreTests(SimpleTestCase):
         self.assertTrue(safety.exists())
         self.assertNotEqual(safety, archive)
         with closing(sqlite3.connect(self.database)) as db:
-            self.assertEqual(db.execute("SELECT username FROM auth_user").fetchone()[0], "original-admin")
+            self.assertEqual(
+                db.execute("SELECT username FROM auth_user").fetchone()[0],
+                "original-admin",
+            )
         self.assertEqual((self.media / "photo.jpg").read_bytes(), b"original-photo")
         self.assertFalse((self.media / "new.jpg").exists())
         self.assertIn("media/new.jpg", validate_backup(safety)["files"])
 
     def _rewrite_archive(self, archive, changes):
         destination = self.root / "bad.zip"
-        with zipfile.ZipFile(archive) as source, zipfile.ZipFile(destination, "w") as target:
+        with zipfile.ZipFile(archive) as source, zipfile.ZipFile(
+            destination, "w"
+        ) as target:
             for info in source.infolist():
-                target.writestr(info.filename, changes.get(info.filename, source.read(info.filename)))
+                target.writestr(
+                    info.filename,
+                    changes.get(info.filename, source.read(info.filename)),
+                )
             for name in set(changes) - set(source.namelist()):
                 target.writestr(name, changes[name])
         return destination

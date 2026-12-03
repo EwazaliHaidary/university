@@ -6,13 +6,15 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('accounts', '0002_pendingemail'),
+        ("accounts", "0002_pendingemail"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='verifiedemail',
-            name='canonical',
-            field=models.CharField(blank=True, editable=False, max_length=254, null=True, unique=True),
+            model_name="verifiedemail",
+            name="canonical",
+            field=models.CharField(
+                blank=True, editable=False, max_length=254, null=True, unique=True
+            ),
         ),
     ]

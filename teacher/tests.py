@@ -12,21 +12,48 @@ from .models import Teacher
 class TeacherAccountTests(TestCase):
     def setUp(self):
         self.editor = get_user_model().objects.create_user("editor")
-        self.editor.user_permissions.add(Permission.objects.get(codename="change_teacher"))
+        self.editor.user_permissions.add(
+            Permission.objects.get(codename="change_teacher")
+        )
         self.owner = get_user_model().objects.create_user("teacher-owner")
         self.other = get_user_model().objects.create_user("other-account")
-        self.teacher = Teacher.objects.create(name="Teacher", last_name="One", subject="Math", address="Kabul", current_address="Kabul", email="one@example.test", phone="0700000001", salary=5000, user=self.owner)
+        self.teacher = Teacher.objects.create(
+            name="Teacher",
+            last_name="One",
+            subject="Math",
+            address="Kabul",
+            current_address="Kabul",
+            email="one@example.test",
+            phone="0700000001",
+            salary=5000,
+            user=self.owner,
+        )
 
     def test_crafted_post_cannot_relink_teacher_without_permission(self):
-        data = {"name": "Teacher", "last_name": "One", "subject": "Math", "address": "Kabul", "current_address": "Kabul", "email": "one@example.test", "phone": "0700000001", "salary": 5000, "is_active": "on", "user": self.other.pk}
+        data = {
+            "name": "Teacher",
+            "last_name": "One",
+            "subject": "Math",
+            "address": "Kabul",
+            "current_address": "Kabul",
+            "email": "one@example.test",
+            "phone": "0700000001",
+            "salary": 5000,
+            "is_active": "on",
+            "user": self.other.pk,
+        }
         self.client.force_login(self.editor)
-        response = self.client.post(reverse("update_teacher", args=[self.teacher.pk]), data)
+        response = self.client.post(
+            reverse("update_teacher", args=[self.teacher.pk]), data
+        )
         self.assertEqual(response.status_code, 302)
         self.teacher.refresh_from_db()
         self.assertEqual(self.teacher.user_id, self.owner.pk)
 
     def test_account_link_permission_exposes_only_eligible_accounts(self):
-        self.editor.user_permissions.add(Permission.objects.get(codename="link_teacher_account"))
+        self.editor.user_permissions.add(
+            Permission.objects.get(codename="link_teacher_account")
+        )
         teachers_group, _ = Group.objects.get_or_create(name="Teachers")
         self.other.groups.add(teachers_group)
         self.editor = get_user_model().objects.get(pk=self.editor.pk)
@@ -43,7 +70,12 @@ class TeacherAccountTests(TestCase):
 
     def test_deactivation_keeps_teacher_and_account(self):
         self.client.force_login(self.editor)
-        self.assertEqual(self.client.post(reverse("teacher_delete", args=[self.teacher.pk])).status_code, 302)
+        self.assertEqual(
+            self.client.post(
+                reverse("teacher_delete", args=[self.teacher.pk])
+            ).status_code,
+            302,
+        )
         self.teacher.refresh_from_db()
         self.assertFalse(self.teacher.is_active)
         self.assertEqual(self.teacher.user_id, self.owner.pk)

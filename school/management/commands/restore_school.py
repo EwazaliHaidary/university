@@ -21,16 +21,29 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         require_admin(options["admin"])
         if not options["confirm"] or not options["offline"]:
-            raise CommandError("Stop the web server and workers, then pass both --offline and --confirm.")
+            raise CommandError(
+                "Stop the web server and workers, then pass both --offline and --confirm."
+            )
         if settings.DATABASES["default"]["ENGINE"] != "django.db.backends.sqlite3":
             raise CommandError("This command supports SQLite only.")
         try:
             manifest = validate_backup(options["archive"])
             available = set(MigrationLoader(None).disk_migrations)
             if set(map(tuple, manifest["migrations"])) - available:
-                raise BackupError("Backup contains migrations unavailable in this checkout.")
+                raise BackupError(
+                    "Backup contains migrations unavailable in this checkout."
+                )
             connections.close_all()
-            safety = restore_backup(options["archive"], settings.DATABASES["default"]["NAME"], settings.MEDIA_ROOT, settings.SCHOOL_BACKUP_ROOT)
-            self.stdout.write(self.style.SUCCESS(f"Restored. Safety backup: {safety}. Run migrate and check before starting the server."))
+            safety = restore_backup(
+                options["archive"],
+                settings.DATABASES["default"]["NAME"],
+                settings.MEDIA_ROOT,
+                settings.SCHOOL_BACKUP_ROOT,
+            )
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f"Restored. Safety backup: {safety}. Run migrate and check before starting the server."
+                )
+            )
         except BackupError as error:
             raise CommandError(str(error)) from error

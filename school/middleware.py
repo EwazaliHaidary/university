@@ -11,5 +11,5 @@ class BrandedNotFoundMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
         if response.status_code == 404:
-            return HttpResponseNotFound(render_to_string('404.html', request=request))
+            return HttpResponseNotFound(render_to_string("404.html", request=request))
         return response

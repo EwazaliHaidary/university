@@ -9,41 +9,139 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('teacher', '0001_initial'),
-        ('students', '__first__'),
+        ("teacher", "0001_initial"),
+        ("students", "__first__"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='TeacherSalaries',
+            name="TeacherSalaries",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('amount', models.DecimalField(decimal_places=2, max_digits=10)),
-                ('month', models.CharField(choices=[('حمل', 'حمل'), ('ثور', 'ثور'), ('جوزا', 'جوزا'), ('سرطان', 'سرطان'), ('اسد', 'اسد'), ('سنبله', 'سنبله'), ('میزان', 'میزان'), ('عقرب', 'عقرب'), ('قوس', 'قوس'), ('جدی', 'جدی'), ('دلو', 'دلو'), ('حوت', 'حوت')], max_length=20)),
-                ('year', models.IntegerField(choices=[(1404, 1404), (1405, 1405), (1406, 1406), (1407, 1407), (1408, 1408), (1409, 1409), (1410, 1410)])),
-                ('pay_date', models.DateField(auto_now_add=True)),
-                ('teacher', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='teacher.teacher')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("amount", models.DecimalField(decimal_places=2, max_digits=10)),
+                (
+                    "month",
+                    models.CharField(
+                        choices=[
+                            ("حمل", "حمل"),
+                            ("ثور", "ثور"),
+                            ("جوزا", "جوزا"),
+                            ("سرطان", "سرطان"),
+                            ("اسد", "اسد"),
+                            ("سنبله", "سنبله"),
+                            ("میزان", "میزان"),
+                            ("عقرب", "عقرب"),
+                            ("قوس", "قوس"),
+                            ("جدی", "جدی"),
+                            ("دلو", "دلو"),
+                            ("حوت", "حوت"),
+                        ],
+                        max_length=20,
+                    ),
+                ),
+                (
+                    "year",
+                    models.IntegerField(
+                        choices=[
+                            (1404, 1404),
+                            (1405, 1405),
+                            (1406, 1406),
+                            (1407, 1407),
+                            (1408, 1408),
+                            (1409, 1409),
+                            (1410, 1410),
+                        ]
+                    ),
+                ),
+                ("pay_date", models.DateField(auto_now_add=True)),
+                (
+                    "teacher",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="teacher.teacher",
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='fee',
+            name="fee",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('fees', models.PositiveIntegerField()),
-                ('month', models.CharField(choices=[('حمل', 'حمل'), ('ثور', 'ثور'), ('جوزا', 'جوزا'), ('سرطان', 'سرطان'), ('اسد', 'اسد'), ('سنبله', 'سنبله'), ('میزان', 'میزان'), ('عقرب', 'عقرب'), ('قوس', 'قوس'), ('جدی', 'جدی'), ('دلو', 'دلو'), ('حوت', 'حوت')], default='حمل', max_length=20)),
-                ('year', models.IntegerField(choices=[(1404, 1404), (1405, 1405), (1406, 1406), (1407, 1407), (1408, 1408), (1409, 1409), (1410, 1410)], default=1405)),
-                ('pay_date', models.DateTimeField()),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('student', models.ForeignKey(on_delete=django.db.models.deletion.DO_NOTHING, to='students.student')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("fees", models.PositiveIntegerField()),
+                (
+                    "month",
+                    models.CharField(
+                        choices=[
+                            ("حمل", "حمل"),
+                            ("ثور", "ثور"),
+                            ("جوزا", "جوزا"),
+                            ("سرطان", "سرطان"),
+                            ("اسد", "اسد"),
+                            ("سنبله", "سنبله"),
+                            ("میزان", "میزان"),
+                            ("عقرب", "عقرب"),
+                            ("قوس", "قوس"),
+                            ("جدی", "جدی"),
+                            ("دلو", "دلو"),
+                            ("حوت", "حوت"),
+                        ],
+                        default="حمل",
+                        max_length=20,
+                    ),
+                ),
+                (
+                    "year",
+                    models.IntegerField(
+                        choices=[
+                            (1404, 1404),
+                            (1405, 1405),
+                            (1406, 1406),
+                            (1407, 1407),
+                            (1408, 1408),
+                            (1409, 1409),
+                            (1410, 1410),
+                        ],
+                        default=1405,
+                    ),
+                ),
+                ("pay_date", models.DateTimeField()),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "student",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.DO_NOTHING,
+                        to="students.student",
+                    ),
+                ),
             ],
         ),
         migrations.AddConstraint(
-            model_name='teachersalaries',
-            constraint=models.UniqueConstraint(fields=('teacher', 'month', 'year'), name='unique_teacher_salary', violation_error_message='برای این استاد قبلا در این ماه و سال معاش ثبت شده است'),
+            model_name="teachersalaries",
+            constraint=models.UniqueConstraint(
+                fields=("teacher", "month", "year"),
+                name="unique_teacher_salary",
+                violation_error_message="برای این استاد قبلا در این ماه و سال معاش ثبت شده است",
+            ),
         ),
         migrations.AlterUniqueTogether(
-            name='fee',
-            unique_together={('student', 'month', 'year')},
+            name="fee",
+            unique_together={("student", "month", "year")},
         ),
     ]

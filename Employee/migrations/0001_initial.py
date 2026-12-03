@@ -7,27 +7,44 @@ class Migration(migrations.Migration):
 
     initial = True
 
-    dependencies = [
-    ]
+    dependencies = []
 
     operations = [
         migrations.CreateModel(
-            name='Employee',
+            name="Employee",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=100)),
-                ('last_name', models.CharField(max_length=100)),
-                ('old_address', models.CharField(max_length=100)),
-                ('current_address', models.CharField(max_length=100)),
-                ('DOB', models.DateField()),
-                ('phone', models.CharField(max_length=10, unique=True)),
-                ('email', models.EmailField(blank=True, max_length=100, null=True, unique=True)),
-                ('photo', models.ImageField(blank=True, null=True, upload_to='employee_images/')),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=100)),
+                ("last_name", models.CharField(max_length=100)),
+                ("old_address", models.CharField(max_length=100)),
+                ("current_address", models.CharField(max_length=100)),
+                ("DOB", models.DateField()),
+                ("phone", models.CharField(max_length=10, unique=True)),
+                (
+                    "email",
+                    models.EmailField(
+                        blank=True, max_length=100, null=True, unique=True
+                    ),
+                ),
+                (
+                    "photo",
+                    models.ImageField(
+                        blank=True, null=True, upload_to="employee_images/"
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
             ],
             options={
-                'ordering': ['-created_at'],
-                'unique_together': {('name', 'last_name', 'phone')},
+                "ordering": ["-created_at"],
+                "unique_together": {("name", "last_name", "phone")},
             },
         ),
     ]

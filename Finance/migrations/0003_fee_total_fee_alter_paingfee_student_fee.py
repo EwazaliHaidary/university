@@ -7,19 +7,23 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('Finance', '0002_paingfee'),
+        ("Finance", "0002_paingfee"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='fee',
-            name='total_fee',
+            model_name="fee",
+            name="total_fee",
             field=models.PositiveIntegerField(default=1000),
             preserve_default=False,
         ),
         migrations.AlterField(
-            model_name='paingfee',
-            name='student_fee',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='payments', to='Finance.fee'),
+            model_name="paingfee",
+            name="student_fee",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="payments",
+                to="Finance.fee",
+            ),
         ),
     ]

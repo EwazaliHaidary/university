@@ -14,25 +14,25 @@ def _image(field):
     if not field:
         raise Http404
     try:
-        stream = field.open('rb')
+        stream = field.open("rb")
     except (FileNotFoundError, OSError):
         raise Http404
-    content_type = mimetypes.guess_type(field.name)[0] or 'application/octet-stream'
+    content_type = mimetypes.guess_type(field.name)[0] or "application/octet-stream"
     response = FileResponse(stream, content_type=content_type)
-    response['Cache-Control'] = 'private, no-store'
-    response['X-Content-Type-Options'] = 'nosniff'
+    response["Cache-Control"] = "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
     return response
 
 
 @login_required
-@permission_required('teacher.view_teacher', raise_exception=True)
+@permission_required("teacher.view_teacher", raise_exception=True)
 @require_GET
 def teacher_photo(request, pk):
     return _image(get_object_or_404(Teacher, pk=pk).photo)
 
 
 @login_required
-@permission_required('Employee.view_employee', raise_exception=True)
+@permission_required("Employee.view_employee", raise_exception=True)
 @require_GET
 def employee_photo(request, pk):
     return _image(get_object_or_404(Employee, pk=pk).photo)

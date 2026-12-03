@@ -15,7 +15,6 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
-
 FONT = "SchoolDari"
 PAGE_WIDTH, PAGE_HEIGHT = A4
 MARGIN = 42
@@ -36,7 +35,11 @@ def rtl(value):
 
 def shamsi(value):
     if hasattr(value, "date"):
-        value = timezone.localtime(value).date() if timezone.is_aware(value) else value.date()
+        value = (
+            timezone.localtime(value).date()
+            if timezone.is_aware(value)
+            else value.date()
+        )
     return jdatetime.date.fromgregorian(date=value).strftime("%Y-%m-%d")
 
 
@@ -53,7 +56,9 @@ def _lines(value, width, size=12):
         line = word
         while pdfmetrics.stringWidth(rtl(line), FONT, size) > width:
             end = max(1, len(line) - 1)
-            while end > 1 and pdfmetrics.stringWidth(rtl(line[:end]), FONT, size) > width:
+            while (
+                end > 1 and pdfmetrics.stringWidth(rtl(line[:end]), FONT, size) > width
+            ):
                 end -= 1
             lines.append(line[:end])
             line = line[end:]
@@ -82,8 +87,16 @@ def _logo(pdf, logo):
     if not path.is_relative_to(media_root) or not path.is_file():
         return
     try:
-        pdf.drawImage(ImageReader(str(path)), MARGIN, PAGE_HEIGHT - 103, 58, 58,
-                      preserveAspectRatio=True, anchor="c", mask="auto")
+        pdf.drawImage(
+            ImageReader(str(path)),
+            MARGIN,
+            PAGE_HEIGHT - 103,
+            58,
+            58,
+            preserveAspectRatio=True,
+            anchor="c",
+            mask="auto",
+        )
     except (OSError, ValueError):
         return
 
@@ -99,7 +112,9 @@ def _header(pdf, publication, continuation=False):
     _center(pdf, school.get("name", "مکتب"), PAGE_WIDTH / 2 + 20, PAGE_HEIGHT - 69, 21)
     title = "اطلاع‌نامهٔ نتایج امتحان" + (" - ادامه" if continuation else "")
     _center(pdf, title, PAGE_WIDTH / 2 + 20, PAGE_HEIGHT - 96, 15)
-    contact = " - ".join(str(school.get(key, "")) for key in ("address", "phone") if school.get(key))
+    contact = " - ".join(
+        str(school.get(key, "")) for key in ("address", "phone") if school.get(key)
+    )
     for index, line in enumerate(_lines(contact, PAGE_WIDTH - MARGIN * 2, 10)[:2]):
         _center(pdf, line, PAGE_WIDTH / 2, PAGE_HEIGHT - 119 - index * 15, 10, MUTED)
     y = PAGE_HEIGHT - 160
@@ -119,12 +134,16 @@ def _header(pdf, publication, continuation=False):
         if row_number == 2:
             pdf.setFont("Helvetica", 11)
             pdf.setFillColor(INK)
-            pdf.drawRightString(PAGE_WIDTH / 2 - 118, y, shamsi(publication.published_at))
+            pdf.drawRightString(
+                PAGE_WIDTH / 2 - 118, y, shamsi(publication.published_at)
+            )
         y -= max(len(right_lines), len(left_lines)) * 18 + 5
     _right(pdf, "نمبر اساس:", PAGE_WIDTH - MARGIN, y)
     pdf.setFont("Helvetica", 11)
     pdf.setFillColor(INK)
-    pdf.drawRightString(PAGE_WIDTH - MARGIN - 75, y, str(student.get("admission_number", "")))
+    pdf.drawRightString(
+        PAGE_WIDTH - MARGIN - 75, y, str(student.get("admission_number", ""))
+    )
     _right(pdf, f"نسخهٔ نشر: {publication.version}", PAGE_WIDTH / 2 - 8, y)
     return y - 27
 
@@ -132,7 +151,12 @@ def _header(pdf, publication, continuation=False):
 def _table_header(pdf, y):
     pdf.setFillColor(INK)
     pdf.rect(MARGIN, y - 28, PAGE_WIDTH - MARGIN * 2, 28, fill=1, stroke=0)
-    columns = (("نتیجه", 92), ("نمرهٔ کامل", 182), ("نمرهٔ اخذشده", 285), ("مضمون", 451))
+    columns = (
+        ("نتیجه", 92),
+        ("نمرهٔ کامل", 182),
+        ("نمرهٔ اخذشده", 285),
+        ("مضمون", 451),
+    )
     for label, x in columns:
         _center(pdf, label, x, y - 19, 11, colors.white)
     return y - 28
@@ -142,10 +166,21 @@ def _footer(pdf, publication, page):
     pdf.setStrokeColor(colors.HexColor("#d4dfdf"))
     pdf.setLineWidth(0.5)
     pdf.line(MARGIN, 45, PAGE_WIDTH - MARGIN, 45)
-    _right(pdf, f"نسخهٔ {publication.version} - صفحهٔ {page}", PAGE_WIDTH - MARGIN, 28, 9, MUTED)
+    _right(
+        pdf,
+        f"نسخهٔ {publication.version} - صفحهٔ {page}",
+        PAGE_WIDTH - MARGIN,
+        28,
+        9,
+        MUTED,
+    )
     pdf.setFont("Helvetica", 8)
     pdf.setFillColor(MUTED)
-    pdf.drawString(MARGIN, 28, f"Report {publication.pk} / {publication.payload.get('student', {}).get('admission_number', '')}")
+    pdf.drawString(
+        MARGIN,
+        28,
+        f"Report {publication.pk} / {publication.payload.get('student', {}).get('admission_number', '')}",
+    )
 
 
 def _report(pdf, publication):
@@ -163,10 +198,12 @@ def _report(pdf, publication):
                 page += 1
                 y = _table_header(pdf, _header(pdf, publication, True))
                 continue
-            part = subject_lines[offset:offset + available_lines]
+            part = subject_lines[offset : offset + available_lines]
             height = max(32, len(part) * 19 + 12)
             pdf.setFillColor(LIGHT if index % 2 == 0 else colors.white)
-            pdf.rect(MARGIN, y - height, PAGE_WIDTH - MARGIN * 2, height, fill=1, stroke=0)
+            pdf.rect(
+                MARGIN, y - height, PAGE_WIDTH - MARGIN * 2, height, fill=1, stroke=0
+            )
             for line_index, line in enumerate(part):
                 _right(pdf, line, PAGE_WIDTH - MARGIN - 12, y - 21 - line_index * 19)
             if offset == 0:
@@ -182,13 +219,27 @@ def _report(pdf, publication):
         y = _header(pdf, publication, True)
     data = publication.payload
     y -= 30
-    _right(pdf, f"مجموع نمرات: {data.get('total', '')} از {data.get('maximum', '')}", PAGE_WIDTH - MARGIN, y, 13)
+    _right(
+        pdf,
+        f"مجموع نمرات: {data.get('total', '')} از {data.get('maximum', '')}",
+        PAGE_WIDTH - MARGIN,
+        y,
+        13,
+    )
     _right(pdf, f"فیصدی عمومی: {data.get('percentage', '')}", PAGE_WIDTH / 2 - 8, y, 13)
     y -= 30
-    _right(pdf, "نتیجهٔ عمومی: " + ("کامیاب" if data.get("passed") else "ناکام"), PAGE_WIDTH - MARGIN, y, 15)
+    _right(
+        pdf,
+        "نتیجهٔ عمومی: " + ("کامیاب" if data.get("passed") else "ناکام"),
+        PAGE_WIDTH - MARGIN,
+        y,
+        15,
+    )
     if data.get("rank"):
         _right(pdf, f"درجه: {data['rank']}", PAGE_WIDTH / 2 - 8, y, 12)
-    for line in _lines(data.get("school", {}).get("print_details", ""), PAGE_WIDTH - MARGIN * 2, 10):
+    for line in _lines(
+        data.get("school", {}).get("print_details", ""), PAGE_WIDTH - MARGIN * 2, 10
+    ):
         if y < 175:
             _footer(pdf, publication, page)
             pdf.showPage()
@@ -198,7 +249,11 @@ def _report(pdf, publication):
         _right(pdf, line, PAGE_WIDTH - MARGIN, y, 10, MUTED)
     y -= 65
     pdf.setStrokeColor(MUTED)
-    for center, label in ((132, "امضای معلم صنف"), (298, "مهر مکتب"), (464, "امضای مدیریت")):
+    for center, label in (
+        (132, "امضای معلم صنف"),
+        (298, "مهر مکتب"),
+        (464, "امضای مدیریت"),
+    ):
         pdf.line(center - 57, y, center + 57, y)
         _center(pdf, label, center, y - 23, 11)
     _footer(pdf, publication, page)

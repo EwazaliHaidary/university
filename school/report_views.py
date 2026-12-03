@@ -13,16 +13,24 @@ from .permissions import can_view_report
 
 
 class ReportFilterForm(forms.Form):
-    year = forms.ModelChoiceField(label="سال تعلیمی", queryset=AcademicYear.objects.all())
-    assessment = forms.ModelChoiceField(label="امتحان", queryset=Assessment.objects.select_related("year"))
-    classroom = forms.ModelChoiceField(label="صنف", queryset=Classroom.objects.all(), required=False)
+    year = forms.ModelChoiceField(
+        label="سال تعلیمی", queryset=AcademicYear.objects.all()
+    )
+    assessment = forms.ModelChoiceField(
+        label="امتحان", queryset=Assessment.objects.select_related("year")
+    )
+    classroom = forms.ModelChoiceField(
+        label="صنف", queryset=Classroom.objects.all(), required=False
+    )
     section = forms.CharField(label="شعبه", required=False, max_length=20)
 
     def clean(self):
         data = super().clean()
         year, assessment = data.get("year"), data.get("assessment")
         if year and assessment and assessment.year_id != year.pk:
-            self.add_error("assessment", "امتحان باید مربوط سال تعلیمی انتخاب‌شده باشد.")
+            self.add_error(
+                "assessment", "امتحان باید مربوط سال تعلیمی انتخاب‌شده باشد."
+            )
         return data
 
 
@@ -34,12 +42,22 @@ def _published_results(filters):
         queryset = queryset.filter(enrollment__classroom=filters["classroom"])
     if filters.get("section"):
         queryset = queryset.filter(enrollment__classroom__section=filters["section"])
-    return queryset.order_by("enrollment__classroom__grade", "enrollment__classroom__section", "enrollment__student__name", "pk")
+    return queryset.order_by(
+        "enrollment__classroom__grade",
+        "enrollment__classroom__section",
+        "enrollment__student__name",
+        "pk",
+    )
 
 
 def _publication(request, pk):
     publication = get_object_or_404(
-        ResultPublication.objects.select_related("enrollment__student", "enrollment__classroom", "enrollment__year", "assessment"),
+        ResultPublication.objects.select_related(
+            "enrollment__student",
+            "enrollment__classroom",
+            "enrollment__year",
+            "assessment",
+        ),
         pk=pk,
     )
     if not can_view_report(request.user, publication):
@@ -50,17 +68,24 @@ def _publication(request, pk):
 
 
 def _safe_name(value):
-    return re.sub(r"[^\w.-]+", "-", str(value), flags=re.UNICODE).strip("-")[:60] or "report"
+    return (
+        re.sub(r"[^\w.-]+", "-", str(value), flags=re.UNICODE).strip("-")[:60]
+        or "report"
+    )
 
 
 @login_required
 def report_card(request, pk):
     publication = _publication(request, pk)
-    return render(request, "school/report_card.html", {
-        "publication": publication,
-        "report": publication.payload,
-        "report_date": shamsi(publication.published_at),
-    })
+    return render(
+        request,
+        "school/report_card.html",
+        {
+            "publication": publication,
+            "report": publication.payload,
+            "report_date": shamsi(publication.published_at),
+        },
+    )
 
 
 @login_required
@@ -74,7 +99,12 @@ def report_pdf(request, pk):
         publication.version,
     )
     stream = build_report_pdf([publication], title=filename[:-4])
-    response = FileResponse(stream, content_type="application/pdf", filename=filename, as_attachment=request.GET.get("download") == "1")
+    response = FileResponse(
+        stream,
+        content_type="application/pdf",
+        filename=filename,
+        as_attachment=request.GET.get("download") == "1",
+    )
     response["Cache-Control"] = "private, no-store"
     return response
 
@@ -87,11 +117,18 @@ def bulk_reports(request):
     if form.is_bound and form.is_valid():
         results = _published_results(form.cleaned_data)
         count = results.count()
-    return render(request, "school/bulk_reports.html", {
-        "form": form, "count": count,
-        "results": results.only("id", "version", "payload", "published_at")[:100],
-        "pdf_url": reverse("school:bulk_report_pdf") + "?" + request.GET.urlencode(),
-    })
+    return render(
+        request,
+        "school/bulk_reports.html",
+        {
+            "form": form,
+            "count": count,
+            "results": results.only("id", "version", "payload", "published_at")[:100],
+            "pdf_url": reverse("school:bulk_report_pdf")
+            + "?"
+            + request.GET.urlencode(),
+        },
+    )
 
 
 @login_required
@@ -100,12 +137,22 @@ def bulk_report_pdf(request):
     form = ReportFilterForm(request.GET)
     if not form.is_valid():
         return render(request, "school/bulk_reports.html", {"form": form}, status=400)
-    results = _published_results(form.cleaned_data).only("id", "version", "payload", "published_at")
+    results = _published_results(form.cleaned_data).only(
+        "id", "version", "payload", "published_at"
+    )
     if not results.exists():
         return HttpResponseBadRequest("برای این فیلترها اطلاع‌نامهٔ نشرشده موجود نیست.")
-    filename = "reports-{}-{}.pdf".format(_safe_name(form.cleaned_data["year"].name), _safe_name(form.cleaned_data["assessment"].name))
+    filename = "reports-{}-{}.pdf".format(
+        _safe_name(form.cleaned_data["year"].name),
+        _safe_name(form.cleaned_data["assessment"].name),
+    )
     stream = build_report_pdf(results.iterator(chunk_size=100), title=filename[:-4])
-    response = FileResponse(stream, content_type="application/pdf", filename=filename, as_attachment=request.GET.get("download") == "1")
+    response = FileResponse(
+        stream,
+        content_type="application/pdf",
+        filename=filename,
+        as_attachment=request.GET.get("download") == "1",
+    )
     response["Cache-Control"] = "private, no-store"
     return response
 
@@ -113,6 +160,16 @@ def bulk_report_pdf(request):
 @login_required
 @permission_required("school.publish_results", raise_exception=True)
 def report_history(request, pk):
-    enrollment = get_object_or_404(Enrollment.objects.select_related("student", "classroom", "year"), pk=pk)
-    publications = ResultPublication.objects.filter(enrollment=enrollment).select_related("assessment", "published_by").order_by("-published_at", "-version")
-    return render(request, "school/report_history.html", {"enrollment": enrollment, "publications": publications})
+    enrollment = get_object_or_404(
+        Enrollment.objects.select_related("student", "classroom", "year"), pk=pk
+    )
+    publications = (
+        ResultPublication.objects.filter(enrollment=enrollment)
+        .select_related("assessment", "published_by")
+        .order_by("-published_at", "-version")
+    )
+    return render(
+        request,
+        "school/report_history.html",
+        {"enrollment": enrollment, "publications": publications},
+    )

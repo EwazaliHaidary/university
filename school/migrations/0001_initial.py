@@ -12,241 +12,752 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('students', '0003_school_labels'),
-        ('teacher', '0002_school_teacher'),
+        ("students", "0003_school_labels"),
+        ("teacher", "0002_school_teacher"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='SchoolSettings',
+            name="SchoolSettings",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(default='مکتب', max_length=200, verbose_name='نام مکتب')),
-                ('logo', models.ImageField(blank=True, upload_to='school/', verbose_name='نشان مکتب')),
-                ('address', models.CharField(blank=True, max_length=300, verbose_name='آدرس')),
-                ('phone', models.CharField(blank=True, max_length=40, verbose_name='تماس')),
-                ('email', models.EmailField(blank=True, max_length=254, verbose_name='ایمیل')),
-                ('print_details', models.TextField(blank=True, verbose_name='جزئیات چاپ')),
-                ('overall_pass_percentage', models.DecimalField(decimal_places=2, default=40, max_digits=5, validators=[django.core.validators.MinValueValidator(0), django.core.validators.MaxValueValidator(100)], verbose_name='فیصدی کامیابی عمومی')),
-                ('require_all_subjects', models.BooleanField(default=True, verbose_name='کامیابی در تمام مضامین الزامی است')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "name",
+                    models.CharField(
+                        default="مکتب", max_length=200, verbose_name="نام مکتب"
+                    ),
+                ),
+                (
+                    "logo",
+                    models.ImageField(
+                        blank=True, upload_to="school/", verbose_name="نشان مکتب"
+                    ),
+                ),
+                (
+                    "address",
+                    models.CharField(blank=True, max_length=300, verbose_name="آدرس"),
+                ),
+                (
+                    "phone",
+                    models.CharField(blank=True, max_length=40, verbose_name="تماس"),
+                ),
+                (
+                    "email",
+                    models.EmailField(blank=True, max_length=254, verbose_name="ایمیل"),
+                ),
+                (
+                    "print_details",
+                    models.TextField(blank=True, verbose_name="جزئیات چاپ"),
+                ),
+                (
+                    "overall_pass_percentage",
+                    models.DecimalField(
+                        decimal_places=2,
+                        default=40,
+                        max_digits=5,
+                        validators=[
+                            django.core.validators.MinValueValidator(0),
+                            django.core.validators.MaxValueValidator(100),
+                        ],
+                        verbose_name="فیصدی کامیابی عمومی",
+                    ),
+                ),
+                (
+                    "require_all_subjects",
+                    models.BooleanField(
+                        default=True, verbose_name="کامیابی در تمام مضامین الزامی است"
+                    ),
+                ),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Subject',
+            name="Subject",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=100, verbose_name='نام مضمون')),
-                ('code', models.CharField(max_length=30, unique=True, verbose_name='کود')),
-                ('is_active', models.BooleanField(default=True, verbose_name='فعال')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=100, verbose_name="نام مضمون")),
+                (
+                    "code",
+                    models.CharField(max_length=30, unique=True, verbose_name="کود"),
+                ),
+                ("is_active", models.BooleanField(default=True, verbose_name="فعال")),
             ],
             options={
-                'ordering': ['name'],
+                "ordering": ["name"],
             },
         ),
         migrations.CreateModel(
-            name='AcademicYear',
+            name="AcademicYear",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=30, unique=True, verbose_name='سال تعلیمی')),
-                ('start_date', models.DateField(verbose_name='شروع (میلادی)')),
-                ('end_date', models.DateField(verbose_name='پایان (میلادی)')),
-                ('is_active', models.BooleanField(default=False, verbose_name='سال فعال')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "name",
+                    models.CharField(
+                        max_length=30, unique=True, verbose_name="سال تعلیمی"
+                    ),
+                ),
+                ("start_date", models.DateField(verbose_name="شروع (میلادی)")),
+                ("end_date", models.DateField(verbose_name="پایان (میلادی)")),
+                (
+                    "is_active",
+                    models.BooleanField(default=False, verbose_name="سال فعال"),
+                ),
             ],
             options={
-                'ordering': ['-start_date'],
-                'constraints': [models.CheckConstraint(condition=models.Q(('end_date__gte', models.F('start_date'))), name='school_year_dates'), models.UniqueConstraint(condition=models.Q(('is_active', True)), fields=('is_active',), name='school_one_active_year')],
+                "ordering": ["-start_date"],
+                "constraints": [
+                    models.CheckConstraint(
+                        condition=models.Q(("end_date__gte", models.F("start_date"))),
+                        name="school_year_dates",
+                    ),
+                    models.UniqueConstraint(
+                        condition=models.Q(("is_active", True)),
+                        fields=("is_active",),
+                        name="school_one_active_year",
+                    ),
+                ],
             },
         ),
         migrations.CreateModel(
-            name='Assessment',
+            name="Assessment",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=100, verbose_name='دورهٔ امتحان')),
-                ('max_marks', models.DecimalField(decimal_places=2, default=100, max_digits=6, validators=[django.core.validators.MinValueValidator(Decimal('0.01'))], verbose_name='حداکثر نمره')),
-                ('passing_marks', models.DecimalField(decimal_places=2, default=40, max_digits=6, validators=[django.core.validators.MinValueValidator(0)], verbose_name='حد کامیابی')),
-                ('weight', models.DecimalField(decimal_places=2, default=1, max_digits=6, validators=[django.core.validators.MinValueValidator(Decimal('0.01'))], verbose_name='وزن در نتیجهٔ سالانه')),
-                ('required', models.BooleanField(default=True, verbose_name='برای نتیجهٔ سالانه الزامی است')),
-                ('year', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='school.academicyear', verbose_name='سال تعلیمی')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=100, verbose_name="دورهٔ امتحان")),
+                (
+                    "max_marks",
+                    models.DecimalField(
+                        decimal_places=2,
+                        default=100,
+                        max_digits=6,
+                        validators=[
+                            django.core.validators.MinValueValidator(Decimal("0.01"))
+                        ],
+                        verbose_name="حداکثر نمره",
+                    ),
+                ),
+                (
+                    "passing_marks",
+                    models.DecimalField(
+                        decimal_places=2,
+                        default=40,
+                        max_digits=6,
+                        validators=[django.core.validators.MinValueValidator(0)],
+                        verbose_name="حد کامیابی",
+                    ),
+                ),
+                (
+                    "weight",
+                    models.DecimalField(
+                        decimal_places=2,
+                        default=1,
+                        max_digits=6,
+                        validators=[
+                            django.core.validators.MinValueValidator(Decimal("0.01"))
+                        ],
+                        verbose_name="وزن در نتیجهٔ سالانه",
+                    ),
+                ),
+                (
+                    "required",
+                    models.BooleanField(
+                        default=True, verbose_name="برای نتیجهٔ سالانه الزامی است"
+                    ),
+                ),
+                (
+                    "year",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="school.academicyear",
+                        verbose_name="سال تعلیمی",
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='Classroom',
+            name="Classroom",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('grade', models.PositiveSmallIntegerField(validators=[django.core.validators.MinValueValidator(1), django.core.validators.MaxValueValidator(12)], verbose_name='صنف')),
-                ('section', models.CharField(blank=True, default='', max_length=20, verbose_name='شعبه')),
-                ('is_active', models.BooleanField(default=True, verbose_name='فعال')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "grade",
+                    models.PositiveSmallIntegerField(
+                        validators=[
+                            django.core.validators.MinValueValidator(1),
+                            django.core.validators.MaxValueValidator(12),
+                        ],
+                        verbose_name="صنف",
+                    ),
+                ),
+                (
+                    "section",
+                    models.CharField(
+                        blank=True, default="", max_length=20, verbose_name="شعبه"
+                    ),
+                ),
+                ("is_active", models.BooleanField(default=True, verbose_name="فعال")),
             ],
             options={
-                'ordering': ['grade', 'section'],
-                'constraints': [models.UniqueConstraint(fields=('grade', 'section'), name='school_unique_class')],
+                "ordering": ["grade", "section"],
+                "constraints": [
+                    models.UniqueConstraint(
+                        fields=("grade", "section"), name="school_unique_class"
+                    )
+                ],
             },
         ),
         migrations.CreateModel(
-            name='Course',
+            name="Course",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('weight', models.DecimalField(decimal_places=2, default=1, max_digits=6, validators=[django.core.validators.MinValueValidator(Decimal('0.01'))], verbose_name='وزن مضمون')),
-                ('classroom', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='school.classroom', verbose_name='صنف')),
-                ('year', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='school.academicyear', verbose_name='سال تعلیمی')),
-                ('subject', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='school.subject', verbose_name='مضمون')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "weight",
+                    models.DecimalField(
+                        decimal_places=2,
+                        default=1,
+                        max_digits=6,
+                        validators=[
+                            django.core.validators.MinValueValidator(Decimal("0.01"))
+                        ],
+                        verbose_name="وزن مضمون",
+                    ),
+                ),
+                (
+                    "classroom",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="school.classroom",
+                        verbose_name="صنف",
+                    ),
+                ),
+                (
+                    "year",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="school.academicyear",
+                        verbose_name="سال تعلیمی",
+                    ),
+                ),
+                (
+                    "subject",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="school.subject",
+                        verbose_name="مضمون",
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='Enrollment',
+            name="Enrollment",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('status', models.CharField(choices=[('active', 'فعال'), ('promoted', 'ارتقا یافته'), ('transferred', 'تبدیل\u200cشده'), ('graduated', 'فارغ')], default='active', max_length=20, verbose_name='وضعیت')),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('classroom', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='school.classroom', verbose_name='صنف')),
-                ('student', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='enrollments', to='students.student', verbose_name='شاگرد')),
-                ('year', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='school.academicyear', verbose_name='سال تعلیمی')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("active", "فعال"),
+                            ("promoted", "ارتقا یافته"),
+                            ("transferred", "تبدیل\u200cشده"),
+                            ("graduated", "فارغ"),
+                        ],
+                        default="active",
+                        max_length=20,
+                        verbose_name="وضعیت",
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "classroom",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="school.classroom",
+                        verbose_name="صنف",
+                    ),
+                ),
+                (
+                    "student",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="enrollments",
+                        to="students.student",
+                        verbose_name="شاگرد",
+                    ),
+                ),
+                (
+                    "year",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="school.academicyear",
+                        verbose_name="سال تعلیمی",
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='Attendance',
+            name="Attendance",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('date', models.DateField(verbose_name='تاریخ (میلادی)')),
-                ('status', models.CharField(choices=[('present', 'حاضر'), ('absent', 'غایب'), ('late', 'ناوقت'), ('excused', 'رخصت')], max_length=10, verbose_name='وضعیت')),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('recorded_by', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to=settings.AUTH_USER_MODEL)),
-                ('enrollment', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='attendance', to='school.enrollment')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("date", models.DateField(verbose_name="تاریخ (میلادی)")),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("present", "حاضر"),
+                            ("absent", "غایب"),
+                            ("late", "ناوقت"),
+                            ("excused", "رخصت"),
+                        ],
+                        max_length=10,
+                        verbose_name="وضعیت",
+                    ),
+                ),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "recorded_by",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "enrollment",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="attendance",
+                        to="school.enrollment",
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='Grade',
+            name="Grade",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('marks', models.DecimalField(blank=True, decimal_places=2, max_digits=6, null=True, validators=[django.core.validators.MinValueValidator(0)])),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('assessment', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='school.assessment')),
-                ('course', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='school.course')),
-                ('enrollment', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='grades', to='school.enrollment')),
-                ('updated_by', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "marks",
+                    models.DecimalField(
+                        blank=True,
+                        decimal_places=2,
+                        max_digits=6,
+                        null=True,
+                        validators=[django.core.validators.MinValueValidator(0)],
+                    ),
+                ),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "assessment",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="school.assessment",
+                    ),
+                ),
+                (
+                    "course",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, to="school.course"
+                    ),
+                ),
+                (
+                    "enrollment",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="grades",
+                        to="school.enrollment",
+                    ),
+                ),
+                (
+                    "updated_by",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='GradeSheet',
+            name="GradeSheet",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('state', models.CharField(choices=[('draft', 'پیش\u200cنویس'), ('review', 'برای بررسی'), ('published', 'نشرشده')], default='draft', max_length=12)),
-                ('revision', models.PositiveIntegerField(default=0)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('assessment', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='school.assessment')),
-                ('course', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='school.course')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "state",
+                    models.CharField(
+                        choices=[
+                            ("draft", "پیش\u200cنویس"),
+                            ("review", "برای بررسی"),
+                            ("published", "نشرشده"),
+                        ],
+                        default="draft",
+                        max_length=12,
+                    ),
+                ),
+                ("revision", models.PositiveIntegerField(default=0)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "assessment",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="school.assessment",
+                    ),
+                ),
+                (
+                    "course",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, to="school.course"
+                    ),
+                ),
             ],
             options={
-                'permissions': [('enter_grades', 'ورود نمرات موظف'), ('publish_results', 'بررسی و نشر نتایج'), ('view_results', 'مشاهدهٔ نتایج مکتب'), ('manage_school', 'مدیریت ساختار مکتب')],
+                "permissions": [
+                    ("enter_grades", "ورود نمرات موظف"),
+                    ("publish_results", "بررسی و نشر نتایج"),
+                    ("view_results", "مشاهدهٔ نتایج مکتب"),
+                    ("manage_school", "مدیریت ساختار مکتب"),
+                ],
             },
         ),
         migrations.CreateModel(
-            name='GradeAudit',
+            name="GradeAudit",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('action', models.CharField(max_length=30)),
-                ('old_marks', models.DecimalField(decimal_places=2, max_digits=6, null=True)),
-                ('new_marks', models.DecimalField(decimal_places=2, max_digits=6, null=True)),
-                ('reason', models.TextField(blank=True)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('actor', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to=settings.AUTH_USER_MODEL)),
-                ('enrollment', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='school.enrollment')),
-                ('sheet', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='school.gradesheet')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("action", models.CharField(max_length=30)),
+                (
+                    "old_marks",
+                    models.DecimalField(decimal_places=2, max_digits=6, null=True),
+                ),
+                (
+                    "new_marks",
+                    models.DecimalField(decimal_places=2, max_digits=6, null=True),
+                ),
+                ("reason", models.TextField(blank=True)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "actor",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "enrollment",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="school.enrollment",
+                    ),
+                ),
+                (
+                    "sheet",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="school.gradesheet",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['-created_at', '-pk'],
+                "ordering": ["-created_at", "-pk"],
             },
         ),
         migrations.CreateModel(
-            name='ResultPublication',
+            name="ResultPublication",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('version', models.PositiveIntegerField()),
-                ('payload', models.JSONField()),
-                ('published_at', models.DateTimeField(auto_now_add=True)),
-                ('current', models.BooleanField(default=True)),
-                ('assessment', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='school.assessment')),
-                ('enrollment', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='publications', to='school.enrollment')),
-                ('published_by', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("version", models.PositiveIntegerField()),
+                ("payload", models.JSONField()),
+                ("published_at", models.DateTimeField(auto_now_add=True)),
+                ("current", models.BooleanField(default=True)),
+                (
+                    "assessment",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="school.assessment",
+                    ),
+                ),
+                (
+                    "enrollment",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="publications",
+                        to="school.enrollment",
+                    ),
+                ),
+                (
+                    "published_by",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='TeacherAssignment',
+            name="TeacherAssignment",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('is_active', models.BooleanField(default=True, verbose_name='فعال')),
-                ('course', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='assignments', to='school.course', verbose_name='مضمون صنف')),
-                ('teacher', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='teacher.teacher', verbose_name='استاد')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("is_active", models.BooleanField(default=True, verbose_name="فعال")),
+                (
+                    "course",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="assignments",
+                        to="school.course",
+                        verbose_name="مضمون صنف",
+                    ),
+                ),
+                (
+                    "teacher",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="teacher.teacher",
+                        verbose_name="استاد",
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='TimetableEntry',
+            name="TimetableEntry",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('weekday', models.PositiveSmallIntegerField(choices=[(0, 'شنبه'), (1, 'یکشنبه'), (2, 'دوشنبه'), (3, 'سه\u200cشنبه'), (4, 'چهارشنبه'), (5, 'پنجشنبه'), (6, 'جمعه')], verbose_name='روز')),
-                ('start_time', models.TimeField(verbose_name='شروع')),
-                ('end_time', models.TimeField(verbose_name='پایان')),
-                ('room', models.CharField(blank=True, max_length=40, verbose_name='اتاق')),
-                ('assignment', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='school.teacherassignment', verbose_name='استاد و مضمون')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "weekday",
+                    models.PositiveSmallIntegerField(
+                        choices=[
+                            (0, "شنبه"),
+                            (1, "یکشنبه"),
+                            (2, "دوشنبه"),
+                            (3, "سه\u200cشنبه"),
+                            (4, "چهارشنبه"),
+                            (5, "پنجشنبه"),
+                            (6, "جمعه"),
+                        ],
+                        verbose_name="روز",
+                    ),
+                ),
+                ("start_time", models.TimeField(verbose_name="شروع")),
+                ("end_time", models.TimeField(verbose_name="پایان")),
+                (
+                    "room",
+                    models.CharField(blank=True, max_length=40, verbose_name="اتاق"),
+                ),
+                (
+                    "assignment",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="school.teacherassignment",
+                        verbose_name="استاد و مضمون",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['weekday', 'start_time'],
+                "ordering": ["weekday", "start_time"],
             },
         ),
         migrations.AddConstraint(
-            model_name='assessment',
-            constraint=models.UniqueConstraint(fields=('year', 'name'), name='school_unique_assessment'),
+            model_name="assessment",
+            constraint=models.UniqueConstraint(
+                fields=("year", "name"), name="school_unique_assessment"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='assessment',
-            constraint=models.CheckConstraint(condition=models.Q(('max_marks__gt', 0), ('passing_marks__gte', 0), ('passing_marks__lte', models.F('max_marks')), ('weight__gt', 0)), name='school_assessment_limits'),
+            model_name="assessment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("max_marks__gt", 0),
+                    ("passing_marks__gte", 0),
+                    ("passing_marks__lte", models.F("max_marks")),
+                    ("weight__gt", 0),
+                ),
+                name="school_assessment_limits",
+            ),
         ),
         migrations.AddConstraint(
-            model_name='enrollment',
-            constraint=models.UniqueConstraint(fields=('student', 'year'), name='school_unique_enrollment'),
+            model_name="enrollment",
+            constraint=models.UniqueConstraint(
+                fields=("student", "year"), name="school_unique_enrollment"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='attendance',
-            constraint=models.UniqueConstraint(fields=('enrollment', 'date'), name='school_attendance_date'),
+            model_name="attendance",
+            constraint=models.UniqueConstraint(
+                fields=("enrollment", "date"), name="school_attendance_date"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='grade',
-            constraint=models.UniqueConstraint(fields=('enrollment', 'course', 'assessment'), name='school_unique_grade'),
+            model_name="grade",
+            constraint=models.UniqueConstraint(
+                fields=("enrollment", "course", "assessment"),
+                name="school_unique_grade",
+            ),
         ),
         migrations.AddConstraint(
-            model_name='grade',
-            constraint=models.CheckConstraint(condition=models.Q(('marks__isnull', True), ('marks__gte', 0), _connector='OR'), name='school_nonnegative_grade'),
+            model_name="grade",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("marks__isnull", True), ("marks__gte", 0), _connector="OR"
+                ),
+                name="school_nonnegative_grade",
+            ),
         ),
         migrations.AddConstraint(
-            model_name='gradesheet',
-            constraint=models.UniqueConstraint(fields=('course', 'assessment'), name='school_unique_sheet'),
+            model_name="gradesheet",
+            constraint=models.UniqueConstraint(
+                fields=("course", "assessment"), name="school_unique_sheet"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='resultpublication',
-            constraint=models.UniqueConstraint(fields=('enrollment', 'assessment', 'version'), name='school_publication_version'),
+            model_name="resultpublication",
+            constraint=models.UniqueConstraint(
+                fields=("enrollment", "assessment", "version"),
+                name="school_publication_version",
+            ),
         ),
         migrations.AddConstraint(
-            model_name='resultpublication',
-            constraint=models.UniqueConstraint(condition=models.Q(('current', True)), fields=('enrollment', 'assessment'), name='school_current_publication'),
+            model_name="resultpublication",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("current", True)),
+                fields=("enrollment", "assessment"),
+                name="school_current_publication",
+            ),
         ),
         migrations.AddConstraint(
-            model_name='course',
-            constraint=models.UniqueConstraint(fields=('year', 'classroom', 'subject'), name='school_unique_course'),
+            model_name="course",
+            constraint=models.UniqueConstraint(
+                fields=("year", "classroom", "subject"), name="school_unique_course"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='course',
-            constraint=models.CheckConstraint(condition=models.Q(('weight__gt', 0)), name='school_course_weight'),
+            model_name="course",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("weight__gt", 0)), name="school_course_weight"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='teacherassignment',
-            constraint=models.UniqueConstraint(condition=models.Q(('is_active', True)), fields=('course',), name='school_one_active_assignment'),
+            model_name="teacherassignment",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("is_active", True)),
+                fields=("course",),
+                name="school_one_active_assignment",
+            ),
         ),
         migrations.AddConstraint(
-            model_name='timetableentry',
-            constraint=models.CheckConstraint(condition=models.Q(('end_time__gt', models.F('start_time'))), name='school_timetable_times'),
+            model_name="timetableentry",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("end_time__gt", models.F("start_time"))),
+                name="school_timetable_times",
+            ),
         ),
     ]

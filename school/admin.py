@@ -1,6 +1,21 @@
 from django.contrib import admin
 
-from .models import AcademicYear, Assessment, Attendance, Classroom, Course, Enrollment, Grade, GradeAudit, GradeSheet, ResultPublication, SchoolSettings, Subject, TeacherAssignment, TimetableEntry
+from .models import (
+    AcademicYear,
+    Assessment,
+    Attendance,
+    Classroom,
+    Course,
+    Enrollment,
+    Grade,
+    GradeAudit,
+    GradeSheet,
+    ResultPublication,
+    SchoolSettings,
+    Subject,
+    TeacherAssignment,
+    TimetableEntry,
+)
 
 
 class HistoricalAdmin(admin.ModelAdmin):
@@ -18,7 +33,17 @@ class ReadOnlyAdmin(HistoricalAdmin):
 
 for model in [Grade, GradeSheet, GradeAudit, ResultPublication, Attendance]:
     admin.site.register(model, ReadOnlyAdmin)
-for model in [AcademicYear, Assessment, Classroom, Course, Enrollment, SchoolSettings, Subject, TeacherAssignment, TimetableEntry]:
+for model in [
+    AcademicYear,
+    Assessment,
+    Classroom,
+    Course,
+    Enrollment,
+    SchoolSettings,
+    Subject,
+    TeacherAssignment,
+    TimetableEntry,
+]:
     admin.site.register(model, HistoricalAdmin)
-admin.site.site_header = 'مدیریت مکتب'
-admin.site.site_title = 'مکتب'
+admin.site.site_header = "مدیریت مکتب"
+admin.site.site_title = "مکتب"

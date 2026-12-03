@@ -6,16 +6,16 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('Finance', '0006_alter_teachersalaries_options_and_more'),
+        ("Finance", "0006_alter_teachersalaries_options_and_more"),
     ]
 
     operations = [
         migrations.RemoveConstraint(
-            model_name='teachersalaries',
-            name='unique_teacher_salary',
+            model_name="teachersalaries",
+            name="unique_teacher_salary",
         ),
         migrations.RemoveConstraint(
-            model_name='teachersalaries',
-            name='unique_employee_salary',
+            model_name="teachersalaries",
+            name="unique_employee_salary",
         ),
     ]

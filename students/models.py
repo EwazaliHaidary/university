@@ -14,7 +14,13 @@ class Student(models.Model):
         GRADUATED = "graduated", "فارغ‌شده"
         INACTIVE = "inactive", "غیرفعال"
 
-    admission_number = models.CharField("نمبر اساس", max_length=24, unique=True, default=admission_number, editable=False)
+    admission_number = models.CharField(
+        "نمبر اساس",
+        max_length=24,
+        unique=True,
+        default=admission_number,
+        editable=False,
+    )
     name = models.CharField("نام", max_length=100)
     father_name = models.CharField("نام پدر", max_length=100)
     last_name = models.CharField("تخلص", max_length=100)
@@ -26,7 +32,9 @@ class Student(models.Model):
     fees = models.PositiveBigIntegerField("فیس ماهانه", default=0)
     DOB = models.DateField("تاریخ تولد (میلادی)", null=True, blank=True)
     enrollment_date = models.DateField("تاریخ ثبت", auto_now_add=True)
-    status = models.CharField("وضعیت", max_length=16, choices=Status.choices, default=Status.ACTIVE)
+    status = models.CharField(
+        "وضعیت", max_length=16, choices=Status.choices, default=Status.ACTIVE
+    )
 
     class Meta:
         ordering = ["name", "pk"]

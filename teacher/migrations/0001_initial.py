@@ -7,23 +7,35 @@ class Migration(migrations.Migration):
 
     initial = True
 
-    dependencies = [
-    ]
+    dependencies = []
 
     operations = [
         migrations.CreateModel(
-            name='Teacher',
+            name="Teacher",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=100)),
-                ('last_name', models.CharField(max_length=100)),
-                ('subject', models.CharField(max_length=100)),
-                ('address', models.CharField(max_length=255)),
-                ('current_address', models.CharField(max_length=255)),
-                ('email', models.EmailField(max_length=254, unique=True)),
-                ('phone', models.CharField(max_length=20, unique=True)),
-                ('salary', models.PositiveIntegerField()),
-                ('photo', models.ImageField(blank=True, null=True, upload_to='teacher_photos/')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=100)),
+                ("last_name", models.CharField(max_length=100)),
+                ("subject", models.CharField(max_length=100)),
+                ("address", models.CharField(max_length=255)),
+                ("current_address", models.CharField(max_length=255)),
+                ("email", models.EmailField(max_length=254, unique=True)),
+                ("phone", models.CharField(max_length=20, unique=True)),
+                ("salary", models.PositiveIntegerField()),
+                (
+                    "photo",
+                    models.ImageField(
+                        blank=True, null=True, upload_to="teacher_photos/"
+                    ),
+                ),
             ],
         ),
     ]

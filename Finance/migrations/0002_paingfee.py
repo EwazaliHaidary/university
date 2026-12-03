@@ -7,18 +7,33 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('Finance', '0001_initial'),
+        ("Finance", "0001_initial"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='paingFee',
+            name="paingFee",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('amount', models.PositiveIntegerField()),
-                ('payment_date', models.DateField()),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('student_fee', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='payment', to='Finance.fee')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("amount", models.PositiveIntegerField()),
+                ("payment_date", models.DateField()),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "student_fee",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="payment",
+                        to="Finance.fee",
+                    ),
+                ),
             ],
         ),
     ]

@@ -9,35 +9,73 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('teacher', '0001_initial'),
+        ("teacher", "0001_initial"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='Faculty',
+            name="Faculty",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=100, unique=True)),
-                ('code', models.CharField(max_length=10, unique=True)),
-                ('description', models.TextField(blank=True, null=True)),
-                ('Established_year', models.DateField()),
-                ('status', models.BooleanField(default=True)),
-                ('Dean', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='teacher.teacher')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=100, unique=True)),
+                ("code", models.CharField(max_length=10, unique=True)),
+                ("description", models.TextField(blank=True, null=True)),
+                ("Established_year", models.DateField()),
+                ("status", models.BooleanField(default=True)),
+                (
+                    "Dean",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        to="teacher.teacher",
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='Departments',
+            name="Departments",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=100, unique=True)),
-                ('code', models.CharField(max_length=100, unique=True)),
-                ('created_at', models.DateField(auto_now_add=True)),
-                ('status', models.BooleanField(default=True)),
-                ('faculty', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='Faculty.faculty')),
-                ('head_department', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='teacher.teacher')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=100, unique=True)),
+                ("code", models.CharField(max_length=100, unique=True)),
+                ("created_at", models.DateField(auto_now_add=True)),
+                ("status", models.BooleanField(default=True)),
+                (
+                    "faculty",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="Faculty.faculty",
+                    ),
+                ),
+                (
+                    "head_department",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        to="teacher.teacher",
+                    ),
+                ),
             ],
             options={
-                'unique_together': {('name', 'code')},
+                "unique_together": {("name", "code")},
             },
         ),
     ]

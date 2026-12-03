@@ -12,7 +12,6 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
-
 FORMAT_VERSION = 1
 MAX_TOTAL_SIZE = 5 * 1024 * 1024 * 1024
 MAX_FILE_SIZE = 1024 * 1024 * 1024
@@ -33,15 +32,27 @@ def _hash(path):
 
 def _check_database(path):
     try:
-        with closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)) as database:
+        with closing(
+            sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)
+        ) as database:
             if database.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                 raise BackupError("Database integrity check failed.")
             if database.execute("PRAGMA foreign_key_check").fetchone():
                 raise BackupError("Database contains broken foreign keys.")
-            tables = {row[0] for row in database.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            tables = {
+                row[0]
+                for row in database.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                )
+            }
             if not {"django_migrations", "auth_user"}.issubset(tables):
                 raise BackupError("This is not a school Django database.")
-            return [list(row) for row in database.execute("SELECT app, name FROM django_migrations ORDER BY app, name")]
+            return [
+                list(row)
+                for row in database.execute(
+                    "SELECT app, name FROM django_migrations ORDER BY app, name"
+                )
+            ]
     except sqlite3.Error as error:
         raise BackupError("Unreadable SQLite database.") from error
 
@@ -51,7 +62,9 @@ def _paths(database_path, media_root, backup_root):
     media = Path(media_root).resolve()
     backups = Path(backup_root).resolve()
     if database.is_relative_to(media) or backups.is_relative_to(media):
-        raise BackupError("Database and backups must be outside the public media directory.")
+        raise BackupError(
+            "Database and backups must be outside the public media directory."
+        )
     if media == media.parent or database == database.parent:
         raise BackupError("Unsafe restore destination.")
     return database, media, backups
@@ -68,22 +81,35 @@ def create_backup(database_path, media_root, backup_root):
     try:
         with tempfile.TemporaryDirectory(prefix="school-backup-") as scratch:
             snapshot = Path(scratch) / "database.sqlite3"
-            with closing(sqlite3.connect(database)) as source, closing(sqlite3.connect(snapshot)) as target:
+            with closing(sqlite3.connect(database)) as source, closing(
+                sqlite3.connect(snapshot)
+            ) as target:
                 source.backup(target)
             migrations = _check_database(snapshot)
-            manifest = {"format": FORMAT_VERSION, "created_at": datetime.now(timezone.utc).isoformat(),
-                        "database_engine": "sqlite3", "migrations": migrations, "files": {}}
+            manifest = {
+                "format": FORMAT_VERSION,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "database_engine": "sqlite3",
+                "migrations": migrations,
+                "files": {},
+            }
             paths = [(snapshot, "database.sqlite3")]
             if media.exists():
                 for path in sorted(media.rglob("*")):
                     if path.is_symlink():
-                        raise BackupError("Symbolic links are not supported in media backups.")
+                        raise BackupError(
+                            "Symbolic links are not supported in media backups."
+                        )
                     if path.is_file():
-                        paths.append((path, "media/" + path.relative_to(media).as_posix()))
+                        paths.append(
+                            (path, "media/" + path.relative_to(media).as_posix())
+                        )
             if len(paths) > MAX_FILES:
                 raise BackupError("Backup has too many files.")
             total_size = 0
-            with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+            with zipfile.ZipFile(
+                temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
+            ) as archive:
                 for path, name in paths:
                     before = path.stat()
                     total_size += before.st_size
@@ -92,10 +118,17 @@ def create_backup(database_path, media_root, backup_root):
                     digest = _hash(path)
                     archive.write(path, name)
                     after = path.stat()
-                    if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
-                        raise BackupError("A media file changed during backup; pause writes and retry.")
+                    if (before.st_size, before.st_mtime_ns) != (
+                        after.st_size,
+                        after.st_mtime_ns,
+                    ):
+                        raise BackupError(
+                            "A media file changed during backup; pause writes and retry."
+                        )
                     manifest["files"][name] = {"size": after.st_size, "sha256": digest}
-                archive.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
+                archive.writestr(
+                    "manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2)
+                )
             validate_backup(temporary)
             os.replace(temporary, destination)
         return destination
@@ -106,12 +139,21 @@ def create_backup(database_path, media_root, backup_root):
 
 def _safe_member(info):
     path = PurePosixPath(info.filename)
-    if (path.is_absolute() or ".." in path.parts or "\\" in info.filename
-            or ":" in info.filename or not path.parts or str(path) != info.filename):
+    if (
+        path.is_absolute()
+        or ".." in path.parts
+        or "\\" in info.filename
+        or ":" in info.filename
+        or not path.parts
+        or str(path) != info.filename
+    ):
         raise BackupError("Archive contains an unsafe path.")
     if stat.S_ISLNK(info.external_attr >> 16) or info.is_dir():
         raise BackupError("Archive contains unsupported entries.")
-    if info.filename not in {"manifest.json", "database.sqlite3"} and not info.filename.startswith("media/"):
+    if info.filename not in {
+        "manifest.json",
+        "database.sqlite3",
+    } and not info.filename.startswith("media/"):
         raise BackupError("Archive contains an unexpected file.")
     if info.file_size > MAX_FILE_SIZE:
         raise BackupError("Archive file exceeds the size limit.")
@@ -134,7 +176,10 @@ def validate_backup(archive_path, extract_to=None):
             if archive.getinfo("manifest.json").file_size > 16 * 1024 * 1024:
                 raise BackupError("Manifest is too large.")
             manifest = json.loads(archive.read("manifest.json"))
-            if manifest.get("format") != FORMAT_VERSION or manifest.get("database_engine") != "sqlite3":
+            if (
+                manifest.get("format") != FORMAT_VERSION
+                or manifest.get("database_engine") != "sqlite3"
+            ):
                 raise BackupError("Unsupported backup format.")
             members = manifest.get("files", {})
             if set(members) != set(names) - {"manifest.json"}:
@@ -161,7 +206,13 @@ def validate_backup(archive_path, extract_to=None):
                 if migrations != manifest.get("migrations"):
                     raise BackupError("Migration manifest does not match the database.")
             return manifest
-    except (zipfile.BadZipFile, json.JSONDecodeError, KeyError, TypeError, OSError) as error:
+    except (
+        zipfile.BadZipFile,
+        json.JSONDecodeError,
+        KeyError,
+        TypeError,
+        OSError,
+    ) as error:
         raise BackupError("Backup archive is invalid or unreadable.") from error
 
 
@@ -172,10 +223,14 @@ def restore_backup(archive_path, database_path, media_root, backup_root):
     media.parent.mkdir(parents=True, exist_ok=True)
     for suffix in ("-wal", "-shm", "-journal"):
         if Path(str(database) + suffix).exists():
-            raise BackupError("SQLite sidecar exists. Stop all writers and checkpoint before restoring.")
+            raise BackupError(
+                "SQLite sidecar exists. Stop all writers and checkpoint before restoring."
+            )
     validate_backup(archive_path)
     safety = create_backup(database, media, backups) if database.exists() else None
-    with tempfile.TemporaryDirectory(prefix="school-restore-", dir=database.parent) as scratch:
+    with tempfile.TemporaryDirectory(
+        prefix="school-restore-", dir=database.parent
+    ) as scratch:
         staging = Path(scratch)
         validate_backup(archive_path, extract_to=staging)
         staged_media = staging / "media"
