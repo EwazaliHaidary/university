@@ -11,6 +11,8 @@ from .models import (
     Subject,
     TeacherAssignment,
     TimetableEntry,
+    AnnualPolicy,
+    AnnualSubjectRule,
 )
 
 SETUP_MODELS = {
@@ -39,6 +41,18 @@ class SchoolForm(forms.ModelForm):
                 field.widget.attrs["class"] = "form-control jalali-input"
             else:
                 field.widget.attrs["class"] = "form-control"
+
+
+class AnnualPolicyForm(SchoolForm):
+    class Meta:
+        model = AnnualPolicy
+        fields = ['year', 'midyear_max', 'annual_max', 'activity_max', 'homework_max', 'subject_pass', 'overall_pass', 'require_all_subjects']
+
+
+class AnnualSubjectRuleForm(SchoolForm):
+    class Meta:
+        model = AnnualSubjectRule
+        fields = ['subject', 'midyear_max', 'annual_max', 'activity_max', 'homework_max', 'subject_pass']
 
 
 class FilterForm(forms.Form):

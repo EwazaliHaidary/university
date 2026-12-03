@@ -17,9 +17,12 @@
     lamp.setAttribute("aria-label", "چراغ روشن است");
 
     if (shouldFocus && username) {
-      window.setTimeout(function () {
-        username.focus();
-      }, reducedMotion.matches ? 20 : 720);
+      window.setTimeout(
+        function () {
+          username.focus();
+        },
+        reducedMotion.matches ? 20 : 720,
+      );
     }
   }
 

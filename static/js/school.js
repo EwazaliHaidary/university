@@ -18,7 +18,7 @@
       desktopToggle.setAttribute("aria-expanded", String(!collapsed));
       desktopToggle.setAttribute(
         "aria-label",
-        collapsed ? "باز کردن منوی کناری" : "جمع کردن منوی کناری"
+        collapsed ? "باز کردن منوی کناری" : "جمع کردن منوی کناری",
       );
     }
   }
@@ -61,7 +61,10 @@
   });
 
   document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && document.body.classList.contains("sidebar-open")) {
+    if (
+      event.key === "Escape" &&
+      document.body.classList.contains("sidebar-open")
+    ) {
       setMobileOpen(false);
       if (mobileOpen) {
         mobileOpen.focus();

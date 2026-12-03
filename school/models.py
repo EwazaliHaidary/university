@@ -276,6 +276,10 @@ class Assessment(ValidatedModel):
         ]
 
     def clean(self):
+        if self.pk and hasattr(self, 'annual_component') and not getattr(self, '_annual_policy_sync', False):
+            old = Assessment.objects.get(pk=self.pk)
+            if any(getattr(old, field) != getattr(self, field) for field in ('year_id', 'name', 'max_marks', 'passing_marks', 'weight', 'required')):
+                raise ValidationError('سنجهٔ سالانه فقط از قواعد نمره‌دهی تغییر می‌کند.')
         if self.pk and Grade.objects.filter(assessment_id=self.pk).exists():
             old = Assessment.objects.get(pk=self.pk)
             if any(
@@ -496,3 +500,121 @@ class TimetableEntry(ValidatedModel):
             raise ValidationError(
                 "زمان استاد، صنف یا اتاق با تقسیم اوقات موجود تداخل دارد."
             )
+
+
+ANNUAL_COMPONENTS = (
+    ('midyear', 'امتحان وسط سال', 'midyear_max'),
+    ('annual', 'امتحان سالانه', 'annual_max'),
+    ('activity', 'فعالیت صنفی', 'activity_max'),
+    ('homework', 'کار خانگی', 'homework_max'),
+)
+
+
+class AnnualLimits(models.Model):
+    midyear_max = models.DecimalField('حداکثر امتحان وسط سال', max_digits=5, decimal_places=2, default=20, validators=[MinValueValidator(Decimal('0.01'))])
+    annual_max = models.DecimalField('حداکثر امتحان سالانه', max_digits=5, decimal_places=2, default=60, validators=[MinValueValidator(Decimal('0.01'))])
+    activity_max = models.DecimalField('حداکثر فعالیت صنفی', max_digits=5, decimal_places=2, default=10, validators=[MinValueValidator(Decimal('0.01'))])
+    homework_max = models.DecimalField('حداکثر کار خانگی', max_digits=5, decimal_places=2, default=10, validators=[MinValueValidator(Decimal('0.01'))])
+    subject_pass = models.DecimalField('حداقل نمرهٔ نهایی مضمون', max_digits=5, decimal_places=2, default=40, validators=[MinValueValidator(0), MaxValueValidator(100)])
+
+    class Meta:
+        abstract = True
+
+    def clean(self):
+        super().clean()
+        values = [getattr(self, field) for _, _, field in ANNUAL_COMPONENTS]
+        if all(value is not None for value in values) and sum(values) != Decimal('100'):
+            raise ValidationError('مجموع حد اکثر چهار بخش باید دقیقاً ۱۰۰ باشد.')
+        if any(value is not None and value <= 0 for value in values):
+            raise ValidationError('حد اکثر هر بخش باید بیشتر از صفر باشد.')
+        if self.subject_pass is not None and not 0 <= self.subject_pass <= 100:
+            raise ValidationError({'subject_pass': 'حد کامیابی باید بین صفر و ۱۰۰ باشد.'})
+
+
+class AnnualPolicy(AnnualLimits):
+    year = models.OneToOneField(AcademicYear, on_delete=models.PROTECT, related_name='annual_policy', verbose_name='سال تعلیمی')
+    overall_pass = models.DecimalField('حداقل فیصدی عمومی', max_digits=5, decimal_places=2, default=40, validators=[MinValueValidator(0), MaxValueValidator(100)])
+    require_all_subjects = models.BooleanField('کامیابی در همهٔ مضامین الزامی است', default=True)
+    version = models.PositiveIntegerField(default=1, editable=False)
+
+    def clean(self):
+        super().clean()
+        if self.overall_pass is not None and not 0 <= self.overall_pass <= 100:
+            raise ValidationError({'overall_pass': 'فیصدی باید بین صفر و ۱۰۰ باشد.'})
+        if self.pk and Grade.objects.filter(assessment__annual_component__policy_id=self.pk, marks__isnull=False).exists():
+            old = type(self).objects.get(pk=self.pk)
+            fields = ['year_id', 'midyear_max', 'annual_max', 'activity_max', 'homework_max', 'subject_pass', 'overall_pass', 'require_all_subjects']
+            if any(getattr(old, field) != getattr(self, field) for field in fields):
+                raise ValidationError('پس از ثبت نمره، قواعد این سال قفل است؛ برای سال بعد قواعد تازه بسازید.')
+
+    def save(self, *args, **kwargs):
+        if not getattr(self, '_authorized_policy', False):
+            raise ValidationError('قواعد فقط از مسیر تنظیمات مجاز ذخیره می‌شوند.')
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError('قواعد سالانه حذف نمی‌شوند.')
+
+    def __str__(self):
+        return f'{self.year} / v{self.version}'
+
+
+class AnnualSubjectRule(AnnualLimits):
+    policy = models.ForeignKey(AnnualPolicy, on_delete=models.PROTECT, related_name='subject_rules')
+    subject = models.ForeignKey(Subject, on_delete=models.PROTECT, verbose_name='مضمون')
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['policy', 'subject'], name='school_annual_subject_rule')]
+
+    def clean(self):
+        super().clean()
+        if self.policy_id and Grade.objects.filter(assessment__annual_component__policy_id=self.policy_id, marks__isnull=False).exists():
+            if not self.pk:
+                raise ValidationError('پس از ثبت نمره، قواعد این سال قفل است.')
+            old = type(self).objects.get(pk=self.pk)
+            if any(getattr(old, field) != getattr(self, field) for field in ('policy_id', 'subject_id', 'midyear_max', 'annual_max', 'activity_max', 'homework_max', 'subject_pass')):
+                raise ValidationError('پس از ثبت نمره، قواعد این سال قفل است.')
+
+    def save(self, *args, **kwargs):
+        if not getattr(self, '_authorized_policy', False):
+            raise ValidationError('قواعد فقط از مسیر تنظیمات مجاز ذخیره می‌شوند.')
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError('قواعد مضمون حذف نمی‌شوند.')
+
+
+class AnnualComponent(models.Model):
+    policy = models.ForeignKey(AnnualPolicy, on_delete=models.PROTECT, related_name='components')
+    subject = models.ForeignKey(Subject, on_delete=models.PROTECT)
+    key = models.CharField(max_length=20, choices=[(key, label) for key, label, _ in ANNUAL_COMPONENTS])
+    assessment = models.OneToOneField(Assessment, on_delete=models.PROTECT, related_name='annual_component')
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['policy', 'subject', 'key'], name='school_annual_component_key')]
+
+
+class AnnualPublication(models.Model):
+    enrollment = models.ForeignKey(Enrollment, on_delete=models.PROTECT, related_name='annual_publications')
+    version = models.PositiveIntegerField()
+    payload = models.JSONField()
+    published_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    published_at = models.DateTimeField(auto_now_add=True)
+    correction_reason = models.TextField(blank=True)
+    current = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['enrollment', 'version'], name='school_annual_publication_version'),
+            models.UniqueConstraint(fields=['enrollment'], condition=Q(current=True), name='school_annual_publication_current'),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.pk or not getattr(self, '_authorized_publish', False):
+            raise ValidationError('نسخهٔ سالانه فقط از مسیر نشر ثبت می‌شود و تغییر نمی‌کند.')
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError('نسخهٔ سالانه حذف نمی‌شود.')
