@@ -5,3 +5,4 @@ jdatetime==6.1.1
 python-bidi==0.6.12
 pypdf==7.1.1
 reportlab==5.1.0
+psycopg[binary]==3.3.9

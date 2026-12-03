@@ -1,0 +1,2 @@
+{% extends 'base.html' %}
+{% block content %}<section class="page-panel"><h1>تأیید ایمیل</h1>{% if invalid %}<p>پیوند نامعتبر، مصرف‌شده یا منقضی است.</p>{% elif duplicate %}<p>این نشانی به حساب دیگری تعلق دارد؛ با مدیریت تماس بگیرید.</p>{% elif complete %}<p>ایمیل تأیید شد.</p>{% else %}<p>آیا نشانی {{ email }} را برای این حساب تأیید می‌کنید؟</p><form method="post">{% csrf_token %}<button class="btn btn-primary" type="submit">تأیید ایمیل</button></form>{% endif %}</section>{% endblock %}

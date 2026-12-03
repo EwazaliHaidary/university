@@ -15,7 +15,7 @@
 
   <main class="receipt" aria-label="بل پرداخت فیس">
     <header class="receipt-header">
-      {% if school.logo %}<img src="{{ school.logo.url }}" alt="نشان {{ school.name }}">{% endif %}
+      {% if school.logo %}<img src="{% url 'protected_school_logo' %}" alt="نشان {{ school.name }}">{% endif %}
       <div>
         <h1>{{ school.name|default:'مکتب' }}</h1>
         <p>{{ school.address|default:'—' }}</p>
@@ -37,12 +37,13 @@
     </section>
 
     <section class="receipt-amounts">
-      <div><span>فیس اصلی</span><strong>{{ charge.fees }} افغانی</strong></div>
+      <div><span>فیس قابل پرداخت دوره</span><strong>{% if payment.snapshot_base != None %}{{ payment.snapshot_base }} افغانی{% else %}نامشخص{% endif %}</strong></div>
       <div><span>مبلغ این پرداخت</span><strong>{{ payment.amount }} افغانی</strong></div>
-      <div><span>مجموع پرداخت‌شده</span><strong>{{ charge.total_paid }} افغانی</strong></div>
-      <div><span>باقی‌مانده</span><strong>{{ charge.remaining }} افغانی</strong></div>
+      <div><span>مجموع تا زمان پرداخت</span><strong>{% if payment.snapshot_total != None %}{{ payment.snapshot_total }} افغانی{% else %}نامشخص{% endif %}</strong></div>
+      <div><span>باقی‌مانده در زمان پرداخت</span><strong>{% if payment.snapshot_remaining != None %}{{ payment.snapshot_remaining }} افغانی{% else %}نامشخص{% endif %}</strong></div>
     </section>
-    <p class="receipt-note"><strong>وضعیت:</strong> {{ charge.status_label }}</p>
+    <p class="receipt-note"><strong>وضعیت در زمان ثبت:</strong> {{ payment.snapshot_status|default:'نامشخص؛ رسید قدیمی' }}</p>
+    {% if payment.voided_at %}<p class="receipt-note"><strong>باطل‌شده:</strong> {{ payment.voided_at }} — {{ payment.voided_by }} — {{ payment.void_reason }}</p>{% endif %}
 
     {% if payment.note %}<p class="receipt-note"><strong>یادداشت:</strong> {{ payment.note }}</p>{% endif %}
     {% if school.print_details %}<p class="receipt-note">{{ school.print_details|linebreaksbr }}</p>{% endif %}

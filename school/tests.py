@@ -223,7 +223,7 @@ class GradeSecurityTests(TestCase):
 
 
 class SchoolRoleTests(TestCase):
-    def test_roles_use_real_permissions_and_do_not_grant_immutable_history_edits(self):
+    def test_roles_authorize_audited_corrections_only_for_management(self):
         from django.contrib.auth.models import Group
 
         call_command('setup_school_roles', verbosity=0)
@@ -231,5 +231,7 @@ class SchoolRoleTests(TestCase):
         finance = Group.objects.get(name='Finance Staff')
         self.assertTrue(management.permissions.filter(content_type__app_label='school', codename='publish_results').exists())
         self.assertTrue(finance.permissions.filter(content_type__app_label='Finance', codename='add_paingfee').exists())
+        self.assertTrue(management.permissions.filter(content_type__app_label='Finance', codename='change_paingfee').exists())
+        self.assertFalse(finance.permissions.filter(content_type__app_label='Finance', codename__in=['change_fee', 'change_paingfee', 'change_teachersalaries']).exists())
         for group in (management, finance):
-            self.assertFalse(group.permissions.filter(codename__in=['change_paingfee', 'delete_paingfee', 'delete_fee']).exists())
+            self.assertFalse(group.permissions.filter(content_type__app_label='Finance', codename__in=['delete_paingfee', 'delete_fee', 'delete_teachersalaries']).exists())

@@ -13,7 +13,7 @@ from .forms import FeeReportFilter
 @permission_required('Finance.view_teachersalaries', raise_exception=True)
 def SalaryReport(request):
     form = SalaryFilter(request.GET)
-    salaries = TeacherSalaries.objects.select_related('teacher', 'employee', 'academic_year')
+    salaries = TeacherSalaries.objects.filter(voided_at__isnull=True).select_related('teacher', 'employee', 'academic_year')
     if form.is_valid():
         for name in ('teacher', 'employee', 'month', 'year', 'academic_year'):
             value = form.cleaned_data.get(name)
@@ -35,7 +35,7 @@ def FeeReport(request):
         data['year'] = str(current_shamsi_year())
     form = FeeReportFilter(data)
     rows = []
-    totals = {'base': 0, 'expected': 0, 'paid': 0, 'unpaid': 0}
+    totals = {'base': 0, 'expected': 0, 'paid': 0, 'unpaid': 0, 'credit': 0}
 
     if form.is_valid():
         filters = {'year': form.cleaned_data['year']}
@@ -47,22 +47,25 @@ def FeeReport(request):
             filters['month'] = month
 
         charges = fee.objects.with_totals().filter(**filters).values(
-            'student_id', 'total_fee', 'paid_total',
+            'student_id', 'total_fee', 'paid_total', 'period_needs_review',
         )
         charge_data = {}
         for charge in charges:
-            summary = charge_data.setdefault(charge['student_id'], {'count': 0, 'expected': 0, 'paid': 0})
+            summary = charge_data.setdefault(charge['student_id'], {'count': 0, 'expected': 0, 'paid': 0, 'unpaid': 0, 'credit': 0, 'review': False})
             summary['count'] += 1
             summary['expected'] += charge['total_fee']
             summary['paid'] += charge['paid_total']
+            summary['unpaid'] += max(charge['total_fee'] - charge['paid_total'], 0)
+            summary['credit'] += max(charge['paid_total'] - charge['total_fee'], 0)
+            summary['review'] |= charge['period_needs_review']
 
         period_months = 1 if month else 12
         for student in Student.objects.filter(status=Student.Status.ACTIVE).order_by('name', 'pk'):
-            summary = charge_data.get(student.pk, {'count': 0, 'expected': 0, 'paid': 0})
-            missing_months = max(period_months - summary['count'], 0)
-            base_total = student.fees * period_months
+            summary = charge_data.get(student.pk, {'count': 0, 'expected': 0, 'paid': 0, 'unpaid': 0, 'credit': 0, 'review': False})
+            missing_months = 0 if academic_year else max(period_months - summary['count'], 0)
+            base_total = student.fees * (summary['count'] if academic_year else period_months)
             expected = summary['expected'] + student.fees * missing_months
-            unpaid = max(expected - summary['paid'], 0)
+            unpaid = summary['unpaid'] + student.fees * missing_months
             row = {
                 'student': student,
                 'monthly_fee': student.fees,
@@ -70,6 +73,8 @@ def FeeReport(request):
                 'expected': expected,
                 'paid': summary['paid'],
                 'unpaid': unpaid,
+                'credit': summary['credit'],
+                'needs_review': summary['review'],
                 'registered_months': summary['count'],
             }
             rows.append(row)
@@ -80,5 +85,6 @@ def FeeReport(request):
         'form': form,
         'rows': rows,
         'totals': totals,
+        'academic_year_filter': bool(form.is_valid() and form.cleaned_data.get('academic_year')),
         'period_label': form.cleaned_data.get('month') if form.is_valid() and form.cleaned_data.get('month') else 'سالانه',
     })

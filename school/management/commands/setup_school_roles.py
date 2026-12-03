@@ -7,7 +7,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         roles = {
-            'School Management': {'school.manage_school', 'school.publish_results', 'school.view_results', 'school.change_attendance', 'school.view_timetableentry', 'teacher.link_teacher_account', 'auth.add_user', 'auth.view_user'},
+            'School Management': {'school.manage_school', 'school.publish_results', 'school.view_results', 'school.change_attendance', 'school.view_timetableentry', 'teacher.link_teacher_account', 'auth.add_user', 'auth.view_user', 'Finance.change_fee', 'Finance.change_paingfee', 'Finance.change_teachersalaries'},
             'Academic Staff': {'school.manage_school', 'school.view_results', 'school.change_attendance', 'school.view_timetableentry'},
             'Teachers': {'school.enter_grades'},
             'Finance Staff': set(),
@@ -15,7 +15,7 @@ class Command(BaseCommand):
         for permission in Permission.objects.select_related('content_type'):
             app = permission.content_type.app_label
             label = f'{app}.{permission.codename}'
-            immutable_finance = permission.codename in {'change_fee', 'change_paingfee', 'delete_fee', 'delete_paingfee', 'delete_teachersalaries'}
+            immutable_finance = permission.codename in {'change_fee', 'change_paingfee', 'change_teachersalaries', 'delete_fee', 'delete_paingfee', 'delete_teachersalaries'}
             if app in {'students', 'teacher', 'Employee', 'Finance'} and not permission.codename.startswith('delete_') and not immutable_finance:
                 roles['School Management'].add(label)
             if app in {'students', 'teacher'} and not permission.codename.startswith('delete_') and label != 'teacher.link_teacher_account':

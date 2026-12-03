@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card p-4"><h1>{{ teacher.name }} {{ teacher.last_name }}</h1>
-{% if teacher.photo %}<img src="{{ teacher.photo.url }}" alt="عکس {{ teacher.name }}" style="max-width:160px;max-height:180px;object-fit:contain" class="my-3">{% endif %}
+{% if teacher.photo %}<img src="{% url 'protected_teacher_photo' teacher.pk %}" alt="عکس {{ teacher.name }}" style="max-width:160px;max-height:180px;object-fit:contain" class="my-3">{% endif %}
 <dl><dt>شماره تماس</dt><dd dir="ltr">{{ teacher.phone }}</dd><dt>ایمیل</dt><dd>{{ teacher.email|default:"—" }}</dd><dt>آدرس فعلی</dt><dd>{{ teacher.current_address }}</dd><dt>وضعیت</dt><dd>{{ teacher.is_active|yesno:"فعال,غیرفعال" }}</dd>{% if perms.Finance.view_teachersalaries %}<dt>معاش</dt><dd>{{ teacher.salary }}</dd>{% endif %}<dt>حساب ورود</dt><dd>{{ teacher.user.username|default:"پیوند نشده" }}</dd></dl>
 <p><a class="btn btn-outline-secondary" href="{% url 'teacher_list' %}">بازگشت</a></p></div>
 {% endblock %}

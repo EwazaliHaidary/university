@@ -1,0 +1,2 @@
+{% extends 'base.html' %}
+{% block content %}<section class="page-panel"><h1>تأیید یا تغییر ایمیل</h1>{% if sent %}<p>درخواست ثبت شد. اگر پیام را دریافت کردید، پیوند آن را در همین حساب باز کنید.</p>{% else %}<p>ایمیل تا زمان تأیید مالکیت تغییر نمی‌کند. رمز فعلی خود را وارد کنید.</p><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary" type="submit">ارسال پیوند تأیید</button></form>{% endif %}</section>{% endblock %}

@@ -20,14 +20,14 @@
     <article class="stat-card"><span>پرداخت‌نشده</span><strong>{{ totals.unpaid }}</strong><small>افغانی</small></article>
   </div>
 
-  <p class="text-muted">دوره: {{ period_label }} · شاگردانی که هنوز ردیف فیس ندارند نیز بر اساس فیس اصلی‌شان محاسبه شده‌اند.</p>
+  <p class="text-muted">دوره: {{ period_label }} · {% if academic_year_filter %}با فیلتر سال تعلیمی فقط فیس‌های ثبت‌شده شمرده می‌شوند؛ ماه‌های نامشخص حدس زده نمی‌شوند.{% else %}ماه‌های بدون ردیف بر اساس فیس فعلی شاگرد برآورد شده‌اند.{% endif %} اعتبار قدیمی جداگانه نشان داده می‌شود و بدهی ماه دیگر را کم نمی‌کند.</p>
   <div class="table-responsive table-shell">
     <table class="table table-striped align-middle">
       <thead><tr><th>شاگرد</th><th>نمبر اساس</th><th>فیس ماهانه</th><th>فیس اصلی دوره</th><th>قابل پرداخت</th><th>پرداخت‌شده</th><th>پرداخت‌نشده</th><th>ماه‌های ثبت‌شده</th></tr></thead>
       <tbody>
       {% for row in rows %}
         <tr>
-          <td>{{ row.student.name }} {{ row.student.last_name }}<br><small>فرزند {{ row.student.father_name }}</small></td>
+          <td>{{ row.student.name }} {{ row.student.last_name }}<br><small>فرزند {{ row.student.father_name }}</small>{% if row.needs_review %}<br>دورهٔ قدیمی نیاز به بررسی دارد{% endif %}{% if row.credit %}<br>اعتبار نیازمند بررسی: {{ row.credit }}{% endif %}</td>
           <td>{{ row.student.admission_number }}</td>
           <td>{{ row.monthly_fee }}</td><td>{{ row.base_total }}</td><td>{{ row.expected }}</td>
           <td>{{ row.paid }}</td><td><strong>{{ row.unpaid }}</strong></td><td>{{ row.registered_months }}</td>

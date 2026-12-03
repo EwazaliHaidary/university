@@ -1,4 +1,5 @@
 from django import forms
+import uuid
 from django.db.models import Sum
 from django.forms.models import ModelChoiceIteratorValue
 
@@ -6,7 +7,7 @@ from school.jalali import use_jalali_fields
 from school.models import AcademicYear
 from students.models import Student
 
-from .models import MONTH_CHOICES, TeacherSalaries, fee, paingFee
+from .models import MONTH_CHOICES, TeacherSalaries, current_shamsi_year, fee, paingFee, salary_period_base
 
 
 class StyledForm(forms.ModelForm):
@@ -78,6 +79,7 @@ class StudentFees(StyledForm):
 
 
 class PaymentForm(StyledForm):
+    submission_id = forms.UUIDField(widget=forms.HiddenInput, initial=uuid.uuid4)
     def __init__(self, *args, charge, **kwargs):
         super().__init__(*args, **kwargs)
         self.instance.student_fee = charge
@@ -85,6 +87,13 @@ class PaymentForm(StyledForm):
     class Meta:
         model = paingFee
         fields = ['amount', 'payment_date', 'note']
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        obj.submission_id = self.cleaned_data['submission_id']
+        if commit:
+            obj.save()
+        return obj
 
 
 class FeeChargeForm(StyledForm):
@@ -98,9 +107,11 @@ class FeeChargeForm(StyledForm):
 
 
 class StudentPaymentForm(forms.Form):
+    submission_id = forms.UUIDField(widget=forms.HiddenInput, initial=uuid.uuid4)
     student = forms.ModelChoiceField(queryset=Student.objects.none(), label='شاگرد', widget=StudentFeeSelect(attrs={'class': 'form-control'}))
     month = forms.ChoiceField(choices=MONTH_CHOICES, label='ماه')
-    year = forms.ModelChoiceField(queryset=AcademicYear.objects.none(), label='سال تعلیمی')
+    year = forms.IntegerField(min_value=1200, max_value=2000, initial=current_shamsi_year, label='سال مالی هجری شمسی')
+    academic_year = forms.ModelChoiceField(queryset=AcademicYear.objects.none(), required=False, label='سال تعلیمی (اختیاری)')
     amount = forms.IntegerField(min_value=1, label='مبلغ پرداخت')
     payment_date = forms.DateField(label='تاریخ پرداخت')
     note = forms.CharField(required=False, max_length=250, label='یادداشت')
@@ -109,12 +120,13 @@ class StudentPaymentForm(forms.Form):
         super().__init__(*args, **kwargs)
         use_jalali_fields(self)
         self.fields['student'].queryset = Student.objects.filter(status=Student.Status.ACTIVE)
-        self.fields['year'].queryset = AcademicYear.objects.all().order_by('-start_date')
+        self.fields['academic_year'].queryset = AcademicYear.objects.all().order_by('-start_date')
         for field in self.fields.values():
             field.widget.attrs['class'] = 'form-control'
 
 
 class SalaryPaymentForm(StyledForm):
+    submission_id = forms.UUIDField(widget=forms.HiddenInput, initial=uuid.uuid4)
     class Meta:
         model = TeacherSalaries
         fields = ['teacher', 'employee', 'academic_year', 'amount', 'month', 'year']
@@ -137,13 +149,37 @@ class SalaryPaymentForm(StyledForm):
         payee = data.get('teacher') or data.get('employee')
         base = getattr(payee, 'salary', 0) if payee else 0
         if payee and data.get('amount'):
-            prior = TeacherSalaries.objects.filter(teacher=data.get('teacher'), employee=data.get('employee'), month=data.get('month'), year=data.get('year'))
+            records = TeacherSalaries.objects.filter(teacher=data.get('teacher'), employee=data.get('employee'), month=data.get('month'), year=data.get('year'))
+            try:
+                base = salary_period_base(records, payee)
+            except forms.ValidationError:
+                raise
+            prior = records.filter(voided_at__isnull=True)
             if self.instance.pk:
                 prior = prior.exclude(pk=self.instance.pk)
             paid = prior.aggregate(total=Sum('amount'))['total'] or 0
             if data['amount'] > max(base - paid, 0):
                 self.add_error('amount', f'مبلغ پرداخت از باقی‌مانده معاش ({max(base - paid, 0)}) بیشتر است.')
         return data
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        obj.submission_id = self.cleaned_data['submission_id']
+        if commit:
+            obj.save()
+        return obj
+
+
+class VoidPaymentForm(forms.Form):
+    reason = forms.CharField(label='دلیل ابطال', max_length=1000, widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3}))
+
+
+class SalaryReconciliationForm(VoidPaymentForm):
+    base = forms.DecimalField(label='مبلغ مبنای معاش دوره (افغانی)', min_value=0.01, max_digits=12, decimal_places=2)
+
+
+class FeeAdjustmentForm(VoidPaymentForm):
+    new_total = forms.IntegerField(label='مبلغ اصلاح‌شدهٔ فیس (افغانی)', min_value=1)
 
 
 class SalaryFilter(forms.Form):

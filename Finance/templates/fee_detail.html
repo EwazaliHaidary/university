@@ -7,14 +7,16 @@
   <p>فیس: {{ charge.total_fee }} · پرداخت: {{ charge.total_paid }} · باقی‌مانده: {{ charge.remaining }} افغانی</p>
   <p>فیس اصلی ثبت‌شده: {{ charge.fees }} افغانی{% if charge.note %} · توضیحات: {{ charge.note }}{% endif %}</p>
   <p>{{ charge.status_label }}{% if charge.credit %} — اضافه‌پرداخت: {{ charge.credit }} افغانی؛ پیش از اصلاح، اسناد اصلی را بررسی کنید.{% endif %}</p>
-  {% if charge.remaining and perms.Finance.add_paingfee %}<a class="btn btn-primary" href="{% url 'payment_add' charge.pk %}">ثبت پرداخت</a>{% endif %}
-  {% if perms.Finance.change_fee %}<a class="btn btn-outline-primary" href="{% url 'fee_edit' charge.pk %}">ویرایش فیس</a>{% endif %}
-  {% if perms.Finance.delete_fee %}<a class="btn btn-outline-danger" href="{% url 'fee_delete' charge.pk %}">حذف فیس</a>{% endif %}
+  {% if charge.period_needs_review %}<p class="alert alert-warning">دورهٔ قدیمی نیاز به بررسی اسناد دارد و تا تأیید، پرداخت جدید پذیرفته نمی‌شود. {% if perms.Finance.change_fee %}<a href="{% url 'fee_confirm_period' charge.pk %}">تأیید دوره با دلیل</a>{% endif %}</p>{% endif %}
+  {% if charge.period_reviewed_at %}<p>دوره توسط {{ charge.period_reviewed_by }} در {{ charge.period_reviewed_at }} تأیید شد: {{ charge.period_review_reason }}</p>{% endif %}
+  {% if charge.remaining and not charge.period_needs_review and perms.Finance.add_paingfee %}<a class="btn btn-primary" href="{% url 'fee_add' %}?student={{ charge.student_id }}&amp;month={{ charge.month|urlencode }}&amp;year={{ charge.year }}{% if charge.academic_year_id %}&amp;academic_year={{ charge.academic_year_id }}{% endif %}">ثبت پرداخت</a>{% endif %}
+  {% if perms.Finance.change_fee %}<a class="btn btn-outline-primary" href="{% url 'fee_edit' charge.pk %}">اصلاح فیس با دلیل</a>{% endif %}
+  {% if charge.adjustments.all %}<h2>سابقهٔ اصلاح فیس</h2><ul>{% for adjustment in charge.adjustments.all %}<li>{{ adjustment.old_total }} ← {{ adjustment.new_total }}؛ {{ adjustment.reason }} — {{ adjustment.actor }} — {{ adjustment.created_at }}</li>{% endfor %}</ul>{% endif %}
   {% if perms.Finance.view_paingfee %}
   <h2 class="mt-4">تاریخچه پرداخت</h2>
   <div class="table-responsive"><table class="table table-striped">
     <thead><tr><th>رسید</th><th>مبلغ</th><th>تاریخ هجری شمسی</th><th>ثبت‌کننده</th><th>یادداشت</th><th>چاپ</th></tr></thead>
-    <tbody>{% for payment in payments %}<tr><td>{{ payment.pk }}</td><td>{{ payment.amount }}</td><td>{{ payment.payment_date|shamsi }}</td><td>{{ payment.created_by|default:'سابقه قدیمی' }}</td><td>{{ payment.note|default:'—' }}</td><td><a href="{% url 'fee_receipt' payment.pk %}" target="_blank" rel="noopener">چاپ بل</a> {% if perms.Finance.change_paingfee %}<a href="{% url 'payment_edit' payment.pk %}">ویرایش</a>{% endif %} {% if perms.Finance.delete_paingfee %}<a href="{% url 'payment_delete' payment.pk %}">حذف</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="6">هنوز پرداختی ثبت نشده است.</td></tr>{% endfor %}</tbody>
+    <tbody>{% for payment in payments %}<tr><td>{{ payment.pk }}{% if payment.voided_at %} — باطل‌شده{% endif %}</td><td>{{ payment.amount }}</td><td>{{ payment.payment_date|shamsi }}</td><td>{{ payment.created_by|default:'سابقه قدیمی' }}</td><td>{{ payment.note|default:'—' }}{% if payment.voided_at %} · دلیل ابطال: {{ payment.void_reason }} · {{ payment.voided_by }} · {{ payment.voided_at }}{% endif %}</td><td><a href="{% url 'fee_receipt' payment.pk %}" target="_blank" rel="noopener">چاپ بل</a> {% if perms.Finance.change_paingfee and not payment.voided_at %}<a href="{% url 'payment_edit' payment.pk %}">ابطال با دلیل</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="6">هنوز پرداختی ثبت نشده است.</td></tr>{% endfor %}</tbody>
   </table></div>
   <p class="text-muted">رسیدها برای حفظ تاریخچه قابل حذف یا ویرایش نیستند.</p>
   {% endif %}
