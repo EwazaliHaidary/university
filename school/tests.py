@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from students.models import Student
@@ -20,6 +20,27 @@ from .services import annual_result, promote_students, publish_class, reopen_she
 
 
 class GradeSecurityTests(TestCase):
+    def test_teacher_grade_selector_redirects_only_to_assigned_subject_class_roster(self):
+        self.client.force_login(self.teacher_user)
+        url = reverse('school:grade_courses')
+        response = self.client.get(url, {'subject': self.subject.pk, 'classroom': self.classroom.pk, 'assessment': self.assessment.pk})
+        self.assertRedirects(response, reverse('school:grade_entry', args=[self.course.pk, self.assessment.pk]))
+        denied = self.client.get(url, {'subject': self.other_subject.pk, 'classroom': self.other_classroom.pk, 'assessment': self.assessment.pk})
+        self.assertEqual(denied.status_code, 200)
+        self.assertEqual(denied.context['courses'], [])
+
+    @override_settings(DEBUG=False)
+    def test_unknown_url_renders_real_404_response(self):
+        response = self.client.get('/this-route-does-not-exist/')
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, '404', status_code=404)
+
+    def test_unknown_url_in_debug_mode_does_not_show_django_technical_404(self):
+        response = self.client.get('/teacher_salary_list/not-a-real-route/')
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, 'صفحه پیدا نشد', status_code=404)
+        self.assertNotContains(response, 'Using the URLconf defined', status_code=404)
+
     @classmethod
     def setUpTestData(cls):
         User = get_user_model()

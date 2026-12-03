@@ -11,13 +11,15 @@ from django.urls import reverse
 from students.models import Student
 from teacher.models import Teacher
 from Employee.models import Employee
+from school.models import AcademicYear
 
-from .forms import SalaryForm, StudentFees
-from .models import TeacherSalaries, fee, paingFee
+from .forms import SalaryForm, StudentFees, SalaryPaymentForm
+from .models import MONTH_CHOICES, TeacherSalaries, fee, paingFee
 
 
 class FinanceTests(TestCase):
     def setUp(self):
+        self.academic_year = AcademicYear.objects.create(name='1405', start_date=date(2026, 3, 21), end_date=date(2027, 3, 20))
         self.student = Student.objects.create(name='آزمون', father_name='پدر', last_name='اول', fees=1000)
         self.charge = fee.objects.create(student=self.student, fees=1000, total_fee=1000, month='حمل', year=1405)
         self.user = get_user_model().objects.create_user(username='finance', password='finance-test-password')
@@ -49,16 +51,13 @@ class FinanceTests(TestCase):
         self.assertEqual(charge.credit, 2000)
         self.assertEqual(charge.remaining, 0)
 
-    def test_receipt_and_paid_charge_are_immutable(self):
+    def test_payment_can_be_edited_and_deleted(self):
         payment = paingFee.objects.create(student_fee=self.charge, amount=200)
         payment.amount = 100
-        with self.assertRaises(ValidationError):
-            payment.save()
-        with self.assertRaises(ValidationError):
-            payment.delete()
-        self.charge.total_fee = 1500
-        with self.assertRaises(ValidationError):
-            self.charge.save()
+        payment.save()
+        self.assertEqual(self.charge.total_paid, 100)
+        payment.delete()
+        self.assertEqual(self.charge.total_paid, 0)
 
     def test_database_blocks_nonpositive_payment(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
@@ -163,6 +162,49 @@ class FinanceTests(TestCase):
         self.assertEqual(rows[self.student.pk]['unpaid'], 600)
         self.assertEqual(rows[second.pk]['expected'], 500)
         self.assertEqual(response.context['totals']['unpaid'], 1100)
+
+    def test_payment_only_flow_creates_one_month_charge_and_allows_repeated_payments(self):
+        self.grant('add_paingfee', 'view_fee', 'view_paingfee')
+        url = reverse('fee_add')
+        month = MONTH_CHOICES[1][0]
+        payload = {'student': self.student.pk, 'month': month, 'year': self.academic_year.pk, 'amount': 300, 'payment_date': '1405/02/11'}
+        first = self.client.post(url, payload)
+        self.assertEqual(first.status_code, 302)
+        self.assertEqual(fee.objects.filter(student=self.student, month=month, year=1405).count(), 1)
+        balance = self.client.get(reverse('fee_balance'), {'student': self.student.pk, 'month': month, 'year': self.academic_year.pk})
+        self.assertEqual(balance.json()['total_paid'], 300)
+        self.assertEqual(balance.json()['remaining'], 700)
+        second = self.client.post(url, {**payload, 'amount': 700})
+        self.assertEqual(second.status_code, 302)
+        charge = fee.objects.get(student=self.student, month=month, year=1405)
+        self.assertEqual(charge.total_paid, 1000)
+        self.assertEqual(charge.remaining, 0)
+        self.assertEqual(charge.status, 'paid')
+        overpay = self.client.post(url, {**payload, 'amount': 1})
+        self.assertEqual(overpay.status_code, 200)
+        self.assertTrue(overpay.context['form'].errors)
+
+    def test_partial_salary_payments_and_salary_receipt(self):
+        teacher = Teacher.objects.create(name='Ø§Ø³ØªØ§Ø¯', last_name='Ø¢Ø²Ù…ÙˆÙ†', subject='Ø±ÛŒØ§Ø¶ÛŒ', address='Ú©Ø§Ø¨Ù„', current_address='Ú©Ø§Ø¨Ù„', email='partial-salary@example.com', phone='0700000099', salary=1000)
+        month = MONTH_CHOICES[0][0]
+        first = SalaryPaymentForm({'teacher': teacher.pk, 'employee': '', 'amount': 400, 'month': month, 'year': 1405})
+        self.assertTrue(first.is_valid(), first.errors)
+        payment = first.save()
+        second = SalaryPaymentForm({'teacher': teacher.pk, 'employee': '', 'amount': 600, 'month': month, 'year': 1405})
+        self.assertTrue(second.is_valid(), second.errors)
+        second.save()
+        payment.refresh_from_db()
+        self.assertEqual(payment.total_paid, 1000)
+        self.assertEqual(payment.remaining, 0)
+        self.grant('view_teachersalaries')
+        self.grant('add_teachersalaries')
+        balance = self.client.get(reverse('salary_balance'), {'kind': 'teacher', 'payee': teacher.pk, 'month': month, 'year': 1405})
+        self.assertEqual(balance.json()['paid'], '1000')
+        self.assertEqual(balance.json()['remaining'], '0')
+        receipt = self.client.get(reverse('salary_receipt', args=[payment.pk]))
+        self.assertEqual(receipt.status_code, 200)
+        self.assertContains(receipt, '1000')
+        self.assertContains(receipt, payment.status_label)
 
     def test_payment_admin_cannot_change_or_delete_even_as_superuser(self):
         admin = get_user_model().objects.create_superuser(username='supervisor', password='test-supervisor-password', email='admin@example.com')

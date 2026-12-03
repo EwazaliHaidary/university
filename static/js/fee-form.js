@@ -1,44 +1,49 @@
 (function () {
   "use strict";
-
-  const student = document.getElementById("id_student");
-  const total = document.getElementById("id_total_fee");
-  const note = document.getElementById("id_note");
-  const hint = document.querySelector("[data-student-fee-hint]");
-  const value = document.querySelector("[data-student-base-fee]");
-
-  if (!student || !total) {
-    return;
-  }
-
-  function baseFee() {
-    const option = student.options[student.selectedIndex];
-    return option && option.dataset.baseFee ? Number(option.dataset.baseFee) : null;
-  }
-
-  function update(resetTotal) {
-    const base = baseFee();
-    if (hint) {
-      hint.hidden = base === null;
-    }
-    if (value && base !== null) {
-      value.textContent = base.toLocaleString("fa-AF");
-    }
-    if (resetTotal && base !== null) {
-      total.value = String(base);
-    }
-    if (note) {
-      const needsNote = base !== null && Number(total.value || 0) > base;
-      note.required = needsNote;
-      note.setAttribute("aria-required", String(needsNote));
-    }
-  }
-
-  student.addEventListener("change", function () {
-    update(true);
+  document.addEventListener("DOMContentLoaded", () => {
+    const student = document.getElementById("id_student");
+    const month = document.getElementById("id_month");
+    const year = document.getElementById("id_year");
+    const amount = document.getElementById("id_amount");
+    const box = document.querySelector("[data-student-fee-hint]");
+    if (!student || !box) return;
+    const fields = {
+      original: box.querySelector("[data-student-base-fee]"),
+      current: box.querySelector("[data-current-payment]"),
+      paid: box.querySelector("[data-previous-paid]"),
+      remaining: box.querySelector("[data-remaining]"),
+      status: box.querySelector("[data-status]"),
+    };
+    let request = 0;
+    const calculate = async () => {
+      const base = Number(student.options[student.selectedIndex]?.dataset.baseFee || 0);
+      box.hidden = !student.value;
+      if (!student.value) return;
+      fields.original.textContent = base.toLocaleString("fa-AF");
+      fields.current.textContent = (Number(amount?.value || 0)).toLocaleString("fa-AF");
+      if (!month?.value || !year?.value) {
+        fields.paid.textContent = "—"; fields.remaining.textContent = "—"; fields.status.textContent = "—";
+        return;
+      }
+      const current = ++request;
+      const url = new URL(box.dataset.balanceUrl, window.location.origin);
+      url.search = new URLSearchParams({student: student.value, month: month.value, year: year.value});
+      try {
+        const response = await fetch(url, {headers: {"X-Requested-With": "XMLHttpRequest"}});
+        if (!response.ok) return;
+        const data = await response.json();
+        if (current !== request) return;
+        const paid = Number(data.total_paid || 0);
+        const remaining = Number(data.remaining || 0);
+        const currentAmount = Number(amount?.value || 0);
+        fields.original.textContent = Number(data.original_fee || base).toLocaleString("fa-AF");
+        fields.paid.textContent = paid.toLocaleString("fa-AF");
+        fields.remaining.textContent = Math.max(remaining - currentAmount, 0).toLocaleString("fa-AF");
+        fields.status.textContent = currentAmount >= remaining && currentAmount > 0 ? "Paid" : (paid + currentAmount > 0 ? "Partial" : "Unpaid");
+      } catch (_) { /* Keep the base fee visible if the balance lookup is unavailable. */ }
+    };
+    [student, month, year, amount].filter(Boolean).forEach((field) => field.addEventListener("change", calculate));
+    amount?.addEventListener("input", calculate);
+    calculate();
   });
-  total.addEventListener("input", function () {
-    update(false);
-  });
-  update(false);
 })();

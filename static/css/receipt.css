@@ -63,3 +63,20 @@ body { margin: 0; padding: 24px; }
   .receipt-actions { display: none; }
   .receipt { width: 105mm; min-height: 148mm; border: 0; border-radius: 0; box-shadow: none; }
 }
+
+
+
+.delete, .edit{
+  border-radius: 10px;
+transition-duration: 0.6s;
+}
+
+.delete:hover{
+  background-color: #ffffff !important;
+  color: red !important;
+  transition-duration: 0.6s;
+}
+.edit:hover{
+  background-color: #ffffff !important;
+  color:#176b5d !important;
+}

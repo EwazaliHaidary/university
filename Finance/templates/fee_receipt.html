@@ -37,10 +37,12 @@
     </section>
 
     <section class="receipt-amounts">
+      <div><span>فیس اصلی</span><strong>{{ charge.fees }} افغانی</strong></div>
       <div><span>مبلغ این پرداخت</span><strong>{{ payment.amount }} افغانی</strong></div>
       <div><span>مجموع پرداخت‌شده</span><strong>{{ charge.total_paid }} افغانی</strong></div>
       <div><span>باقی‌مانده</span><strong>{{ charge.remaining }} افغانی</strong></div>
     </section>
+    <p class="receipt-note"><strong>وضعیت:</strong> {{ charge.status_label }}</p>
 
     {% if payment.note %}<p class="receipt-note"><strong>یادداشت:</strong> {{ payment.note }}</p>{% endif %}
     {% if school.print_details %}<p class="receipt-note">{{ school.print_details|linebreaksbr }}</p>{% endif %}

@@ -11,10 +11,12 @@
     <div class="mb-3">
       {{ field.label_tag }} {{ field }}
       {% if field.name == 'student' %}
-      <div class="form-hint-card mt-2" data-student-fee-hint hidden>
-        فیس اصلی ماهانه: <strong data-student-base-fee>۰</strong> افغانی
+      <div class="form-hint-card mt-2" data-student-fee-hint data-balance-url="{% url 'fee_balance' %}" hidden>
+        فیس اصلی: <strong data-student-base-fee>۰</strong> افغانی · پرداخت فعلی: <strong data-current-payment>۰</strong> · مجموع قبلی: <strong data-previous-paid>۰</strong> · باقی‌مانده: <strong data-remaining>۰</strong> · وضعیت: <strong data-status>—</strong>
       </div>
       {% endif %}
+      {% if field.name == 'teacher' or field.name == 'employee' %}<div class="form-hint-card mt-2" data-salary-hint hidden>معاش اصلی: <strong data-original-salary>۰</strong> افغانی</div>{% endif %}
+      {% if field.name == 'employee' and form.teacher %}<div class="form-hint-card mt-2" data-salary-summary data-balance-url="{% url 'salary_balance' %}" hidden>معاش اصلی: <strong data-original>۰</strong> · پرداخت فعلی: <strong data-current>۰</strong> · مجموع پرداخت‌شده: <strong data-paid>۰</strong> · باقی‌مانده: <strong data-remaining>۰</strong> · وضعیت: <strong data-status>—</strong></div>{% endif %}
       {% if field.help_text %}<small class="text-muted">{{ field.help_text }}</small>{% endif %}
       {{ field.errors }}
     </div>
@@ -25,5 +27,6 @@
 {% endblock %}
 {% block extra_js %}
   {{ block.super }}
-  {% if form.student %}<script src="{% static 'js/fee-form.js' %}?v=20261128-1"></script>{% endif %}
+  {% if form.student %}<script src="{% static 'js/fee-form.js' %}?v=20261129-1"></script>{% endif %}
+  {% if form.teacher %}<script src="{% static 'js/salary-form.js' %}"></script>{% endif %}
 {% endblock %}

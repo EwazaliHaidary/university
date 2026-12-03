@@ -6,12 +6,17 @@ from django.db import transaction, IntegrityError
 from django.db.models import Count, Q, Sum, F
 from django.forms import modelform_factory
 from django.http import Http404
+from django.http import HttpResponseNotFound
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import AttendanceFilterForm, FilterForm, PromotionForm, SchoolForm, SETUP_MODELS
-from .models import Attendance, Course, Enrollment, Grade, GradeAudit, GradeSheet, ResultPublication, TeacherAssignment, TimetableEntry, Assessment
+from .models import Attendance, Classroom, Course, Enrollment, Grade, GradeAudit, GradeSheet, ResultPublication, Subject, TeacherAssignment, TimetableEntry, Assessment
 from .permissions import assigned_courses
 from .services import annual_result, promote_students, publish_class, reopen_sheet, save_grades
+
+
+def not_found(request, exception=None):
+    return HttpResponseNotFound(render(request, '404.html').content)
 
 
 @login_required
@@ -62,8 +67,23 @@ def setup(request, kind, pk=None):
 @permission_required('school.enter_grades', raise_exception=True)
 def grade_courses(request):
     courses = Course.objects.filter(pk__in=assigned_courses(request.user)).select_related('year', 'classroom', 'subject')
-    assessments = Assessment.objects.all().select_related('year')
-    return render(request, 'school/grade_courses.html', {'courses': courses, 'assessments': assessments})
+    subjects = Subject.objects.filter(course__in=courses).distinct()
+    classrooms = Classroom.objects.filter(course__in=courses).distinct()
+    selected_subject = request.GET.get('subject', '')
+    selected_class = request.GET.get('classroom', '')
+    selected_assessment = request.GET.get('assessment', '')
+    selected_courses = courses
+    if selected_subject.isdecimal(): selected_courses = selected_courses.filter(subject_id=selected_subject)
+    if selected_class.isdecimal(): selected_courses = selected_courses.filter(classroom_id=selected_class)
+    assessments = Assessment.objects.filter(year_id__in=selected_courses.values('year_id')).distinct().select_related('year')
+    chosen = []
+    if selected_subject.isdecimal() and selected_class.isdecimal() and selected_assessment.isdecimal():
+        assessment = assessments.filter(pk=int(selected_assessment)).first()
+        if assessment:
+            chosen = [(c, assessment.pk) for c in selected_courses.filter(subject_id=selected_subject, classroom_id=selected_class, year=assessment.year)]
+            if len(chosen) == 1:
+                return redirect('school:grade_entry', course_id=chosen[0][0].pk, assessment_id=chosen[0][1])
+    return render(request, 'school/grade_courses.html', {'courses': chosen, 'subjects': subjects, 'classrooms': classrooms, 'assessments': assessments, 'selected_subject': selected_subject, 'selected_class': selected_class, 'selected_assessment': selected_assessment})
 
 
 @login_required

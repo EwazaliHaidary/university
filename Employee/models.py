@@ -7,6 +7,7 @@ class Employee(models.Model):
     current_address = models.CharField(max_length = 100, null = False , blank = False)
     DOB = models.DateField(null = False , blank = False)
     phone = models.CharField(max_length = 10, null = False , blank = False, unique= True)
+    salary = models.PositiveIntegerField('معاش', default=0)
     email = models.EmailField(max_length = 100, null = True , blank = True, unique= True)
     photo = models.ImageField(upload_to='employee_images/',null= True, blank = True)
     created_at = models.DateTimeField(auto_now_add=True)

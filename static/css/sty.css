@@ -10,3 +10,7 @@ table{
     box-shadow: 2px 12px 12px #222;
     padding: 50px;
 }
+
+.delete{
+    border-radius: 10px;
+}

@@ -38,16 +38,6 @@ class TeacherSalaries(models.Model):
     class Meta:
         ordering = ['-year', '-pay_date', '-pk']
         constraints = [
-            models.UniqueConstraint(
-                fields=['teacher', 'month', 'year'],
-                condition=models.Q(teacher__isnull=False),
-                name='unique_teacher_salary',
-            ),
-            models.UniqueConstraint(
-                fields=['employee', 'month', 'year'],
-                condition=models.Q(employee__isnull=False),
-                name='unique_employee_salary',
-            ),
             models.CheckConstraint(
                 condition=(
                     models.Q(teacher__isnull=False, employee__isnull=True)
@@ -68,16 +58,28 @@ class TeacherSalaries(models.Model):
     def payee_type(self):
         return 'استاد' if self.teacher_id else 'کارمند'
 
+    @property
+    def original_salary(self):
+        return getattr(self.payee, 'salary', 0) or 0
+
+    @property
+    def total_paid(self):
+        return type(self).objects.filter(teacher_id=self.teacher_id, employee_id=self.employee_id, month=self.month, year=self.year).aggregate(total=Sum('amount'))['total'] or 0
+
+    @property
+    def remaining(self):
+        return max(self.original_salary - self.total_paid, 0)
+
+    @property
+    def status_label(self):
+        return 'پرداخت‌نشده' if self.total_paid == 0 else ('قسمی' if self.remaining else 'تکمیل')
+
     def __str__(self):
         return f'{self.payee} — {self.year} / {self.month}'
 
     def save(self, *args, **kwargs):
         self.full_clean()
         return super().save(*args, **kwargs)
-
-    def delete(self, *args, **kwargs):
-        raise ValidationError('سوابق معاش حذف نمی‌شود؛ برای اصلاح، ویرایش کنید.')
-
 
 class FeeQuerySet(models.QuerySet):
     def with_totals(self):
@@ -149,10 +151,6 @@ class fee(models.Model):
         self.full_clean()
         return super().save(*args, **kwargs)
 
-    def delete(self, *args, **kwargs):
-        raise ValidationError('سوابق فیس حذف نمی‌شود.')
-
-
 class paingFee(models.Model):
     student_fee = models.ForeignKey(fee, on_delete=models.PROTECT, related_name='payments', verbose_name='فیس')
     amount = models.PositiveIntegerField('مبلغ پرداخت', validators=[MinValueValidator(1)])
@@ -172,16 +170,13 @@ class paingFee(models.Model):
 
     def clean(self):
         super().clean()
-        if not self._state.adding:
-            raise ValidationError('رسید ثبت‌شده قابل ویرایش نیست.')
         if self.student_fee_id and self.amount is not None:
             charge = fee.objects.with_totals().get(pk=self.student_fee_id)
-            if self.amount > charge.remaining:
+            remaining = charge.remaining + (self.amount if self.pk and self.student_fee_id == type(self).objects.get(pk=self.pk).student_fee_id else 0)
+            if self.amount > remaining:
                 raise ValidationError({'amount': 'مبلغ بیشتر از باقی‌ماندهٔ فیس است.'})
 
     def save(self, *args, **kwargs):
-        if not self._state.adding:
-            raise ValidationError('رسید ثبت‌شده قابل ویرایش نیست.')
         with transaction.atomic():
             # Serialize payments on SQLite and PostgreSQL.
             fee.objects.filter(pk=self.student_fee_id).update(updated_at=Now())
@@ -189,5 +184,3 @@ class paingFee(models.Model):
             self.full_clean()
             return super().save(*args, **kwargs)
 
-    def delete(self, *args, **kwargs):
-        raise ValidationError('رسید ثبت‌شده قابل حذف نیست.')

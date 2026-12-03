@@ -1,8 +1,9 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block content %}
 <section class="page-panel">
   <h1>فیس شاگردان</h1>
-  {% if perms.Finance.add_fee %}<a class="btn btn-primary" href="{% url 'fee_add' %}">ثبت فیس</a>{% endif %}
+  {% if perms.Finance.add_fee or perms.Finance.add_paingfee %}<a class="btn btn-primary" href="{% url 'fee_add' %}">ثبت پرداخت</a>{% endif %}
   <a class="btn btn-outline-secondary" href="{% url 'fee_report' %}">گزارش فیس‌ها</a>
   <form method="get" class="row g-3 my-3">
     <div class="col-md-5"><label for="fee-search">نام یا شماره اساس</label><input class="form-control" id="fee-search" name="search" value="{{ search }}"></div>
@@ -11,13 +12,13 @@
   </form>
   <p>{{ page.paginator.count }} ردیف · تمام مبالغ به افغانی است.</p>
   <div class="table-responsive"><table class="table table-striped">
-    <thead><tr><th>شاگرد</th><th>سال تعلیمی</th><th>ماه / سال شمسی</th><th>فیس</th><th>پرداخت</th><th>باقی‌مانده</th><th>وضعیت</th><th>رسیدها</th></tr></thead>
+    <thead><tr><th>شاگرد</th><th>سال تعلیمی</th><th>ماه / سال شمسی</th><th>فیس اصلی</th><th>پرداخت</th><th>باقی‌مانده</th><th>وضعیت</th><th>عملیات</th></tr></thead>
     <tbody>{% for charge in page %}<tr>
       <td>{{ charge.student }} {{ charge.student.last_name }}<br><small>{{ charge.student.admission_number }}</small></td>
       <td>{{ charge.academic_year|default:'سابقه قدیمی' }}</td><td>{{ charge.month }} / {{ charge.year }}</td>
-      <td>{{ charge.total_fee }}</td><td>{{ charge.total_paid }}</td><td>{{ charge.remaining }}</td>
+      <td>{{ charge.fees }}</td><td>{{ charge.total_paid }}</td><td>{{ charge.remaining }}</td>
       <td>{{ charge.status_label }}{% if charge.credit %}<br>اضافه‌پرداخت: {{ charge.credit }}{% endif %}</td>
-      <td><a href="{% url 'fee_detail' charge.pk %}">جزئیات</a></td>
+      <td> <br><a href="{% url 'fee_detail' charge.pk %}">جزئیات / رسیدها</a> <br>  {% if perms.Finance.change_fee %} <hr><a href="{% url 'fee_edit' charge.pk %}" class="bg-secondary text-white p-2 edit">ویرایش</a>{% endif %} <hr> {% if perms.Finance.delete_fee %}<a class ="text-white text-large text-center px-3 py-2 delete bg-danger" href="{% url 'fee_delete' charge.pk %}">حذف</a>{% endif %}</td>
     </tr>{% empty %}<tr><td colspan="8">هیچ فیس مطابق این جستجو موجود نیست.</td></tr>{% endfor %}</tbody>
   </table></div>
   {% include 'finance_pagination.html' %}

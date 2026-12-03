@@ -33,5 +33,7 @@ urlpatterns = [
     path("",include("Reports.urls")),
 ]
 
+handler404 = 'school.views.not_found'
+
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

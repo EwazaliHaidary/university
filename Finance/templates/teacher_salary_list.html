@@ -8,8 +8,8 @@
   <form method="get" class="my-3"><label for="salary-search">نام استاد یا کارمند</label><div class="input-group"><input id="salary-search" name="search" class="form-control" value="{{ search }}"><button class="btn btn-secondary">جستجو</button></div></form>
   <p>{{ page.paginator.count }} معاش ثبت‌شده · مبالغ به افغانی است.</p>
   <div class="table-responsive"><table class="table table-striped">
-    <thead><tr><th>دریافت‌کننده</th><th>نوع</th><th>مبلغ</th><th>ماه / سال شمسی</th><th>سال تعلیمی</th><th>تاریخ هجری شمسی</th><th>عملیات</th></tr></thead>
-    <tbody>{% for salary in page %}<tr><td>{{ salary.payee }}</td><td>{{ salary.payee_type }}</td><td>{{ salary.amount }}</td><td>{{ salary.month }} {{ salary.year }}</td><td>{{ salary.academic_year|default:'سابقه قدیمی' }}</td><td>{{ salary.pay_date|shamsi }}</td><td>{% if perms.Finance.change_teachersalaries %}<a href="{% url 'teacher_salary_update' salary.pk %}">ویرایش</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="7">معاشی یافت نشد.</td></tr>{% endfor %}</tbody>
+    <thead><tr><th>دریافت‌کننده</th><th>نوع</th><th>معاش اصلی</th><th>پرداخت فعلی</th><th>مجموع پرداخت</th><th>باقی‌مانده</th><th>وضعیت</th><th>ماه / سال شمسی</th><th>سال تعلیمی</th><th>تاریخ هجری شمسی</th><th>عملیات</th></tr></thead>
+    <tbody>{% for salary in page %}<tr><td>{{ salary.payee }}</td><td>{{ salary.payee_type }}</td><td>{{ salary.original_salary }}</td><td>{{ salary.amount }}</td><td>{{ salary.total_paid }}</td><td>{{ salary.remaining }}</td><td>{{ salary.status_label }}</td><td>{{ salary.month }} {{ salary.year }}</td><td>{{ salary.academic_year|default:'سابقه قدیمی' }}</td><td>{{ salary.pay_date|shamsi }}</td><td><a href="{% url 'salary_receipt' salary.pk %}" target="_blank">چاپ بل</a> {% if perms.Finance.change_teachersalaries %}<a href="{% url 'teacher_salary_update' salary.pk %}">ویرایش</a>{% endif %} {% if perms.Finance.delete_teachersalaries %}<a href="{% url 'teacher_salary_delete' salary.pk %}">حذف</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="11">معاشی یافت نشد.</td></tr>{% endfor %}</tbody>
   </table></div>
   {% include 'finance_pagination.html' %}
 </section>

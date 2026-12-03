@@ -1,7 +1,9 @@
 from django import forms
+from django.db.models import Sum
 from django.forms.models import ModelChoiceIteratorValue
 
 from school.jalali import use_jalali_fields
+from school.models import AcademicYear
 from students.models import Student
 
 from .models import MONTH_CHOICES, TeacherSalaries, fee, paingFee
@@ -56,6 +58,7 @@ class StudentFees(StyledForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        use_jalali_fields(self)
         self.fields['student'].queryset = Student.objects.filter(status=Student.Status.ACTIVE)
 
     def clean(self):
@@ -82,6 +85,65 @@ class PaymentForm(StyledForm):
     class Meta:
         model = paingFee
         fields = ['amount', 'payment_date', 'note']
+
+
+class FeeChargeForm(StyledForm):
+    class Meta:
+        model = fee
+        fields = ['student', 'total_fee', 'note', 'month', 'year', 'academic_year']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['student'].queryset = Student.objects.all()
+
+
+class StudentPaymentForm(forms.Form):
+    student = forms.ModelChoiceField(queryset=Student.objects.none(), label='شاگرد', widget=StudentFeeSelect(attrs={'class': 'form-control'}))
+    month = forms.ChoiceField(choices=MONTH_CHOICES, label='ماه')
+    year = forms.ModelChoiceField(queryset=AcademicYear.objects.none(), label='سال تعلیمی')
+    amount = forms.IntegerField(min_value=1, label='مبلغ پرداخت')
+    payment_date = forms.DateField(label='تاریخ پرداخت')
+    note = forms.CharField(required=False, max_length=250, label='یادداشت')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        use_jalali_fields(self)
+        self.fields['student'].queryset = Student.objects.filter(status=Student.Status.ACTIVE)
+        self.fields['year'].queryset = AcademicYear.objects.all().order_by('-start_date')
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'form-control'
+
+
+class SalaryPaymentForm(StyledForm):
+    class Meta:
+        model = TeacherSalaries
+        fields = ['teacher', 'employee', 'academic_year', 'amount', 'month', 'year']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['teacher'].queryset = self.fields['teacher'].queryset.filter(is_active=True)
+        self.fields['employee'].queryset = self.fields['employee'].queryset.filter(is_active=True)
+        self.fields['teacher'].widget.attrs['data-salary-select'] = '1'
+        self.fields['employee'].widget.attrs['data-salary-select'] = '1'
+        self.fields['teacher'].widget.choices = [('', '---------')] + [(obj.pk, f'{obj} — {obj.salary}') for obj in self.fields['teacher'].queryset]
+        self.fields['employee'].widget.choices = [('', '---------')] + [(obj.pk, f'{obj} — {obj.salary}') for obj in self.fields['employee'].queryset]
+        self.fields['amount'].label = 'مبلغ پرداخت'
+        self.fields['teacher'].help_text = 'یکی از استاد یا کارمند را انتخاب کنید.'
+
+    def clean(self):
+        data = super().clean()
+        if bool(data.get('teacher')) == bool(data.get('employee')):
+            raise forms.ValidationError('تنها یک استاد یا کارمند را انتخاب کنید.')
+        payee = data.get('teacher') or data.get('employee')
+        base = getattr(payee, 'salary', 0) if payee else 0
+        if payee and data.get('amount'):
+            prior = TeacherSalaries.objects.filter(teacher=data.get('teacher'), employee=data.get('employee'), month=data.get('month'), year=data.get('year'))
+            if self.instance.pk:
+                prior = prior.exclude(pk=self.instance.pk)
+            paid = prior.aggregate(total=Sum('amount'))['total'] or 0
+            if data['amount'] > max(base - paid, 0):
+                self.add_error('amount', f'مبلغ پرداخت از باقی‌مانده معاش ({max(base - paid, 0)}) بیشتر است.')
+        return data
 
 
 class SalaryFilter(forms.Form):

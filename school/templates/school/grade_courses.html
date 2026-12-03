@@ -1,1 +1,13 @@
-{% extends 'base.html' %}{% block content %}<h1>مضامین موظف من</h1><div class="grid">{% for course in courses %}<section class="card"><h2>{{ course.subject }}</h2><p>صنف {{ course.classroom }} · {{ course.year }}</p>{% for assessment in assessments %}{% if assessment.year_id == course.year_id %}<p><a class="btn btn-outline-primary" href="{% url 'school:grade_entry' course.pk assessment.pk %}">{{ assessment.name }}</a></p>{% endif %}{% endfor %}</section>{% empty %}<p class="empty">مضمون فعال به حساب شما وصل نشده است؛ مدیریت باید توظیف استاد و حساب کاربری را تنظیم کند.</p>{% endfor %}</div>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-panel">
+  <h1>ورود نمرات</h1>
+  <form method="get" class="row g-3">
+    <div class="col-md-4"><label for="subject">مضمون</label><select id="subject" name="subject" class="form-control" required><option value="">انتخاب مضمون</option>{% for item in subjects %}<option value="{{ item.pk }}" {% if selected_subject == item.pk|stringformat:'s' %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label for="classroom">صنف / شعبه</label><select id="classroom" name="classroom" class="form-control" required><option value="">انتخاب صنف</option>{% for item in classrooms %}<option value="{{ item.pk }}" {% if selected_class == item.pk|stringformat:'s' %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label for="assessment">دوره نمره‌دهی</label><select id="assessment" name="assessment" class="form-control" required><option value="">انتخاب دوره</option>{% for item in assessments %}<option value="{{ item.pk }}" {% if selected_assessment == item.pk|stringformat:'s' %}selected{% endif %}>{{ item.name }} ({{ item.year }})</option>{% endfor %}</select></div>
+    <div class="col-12"><button class="btn btn-primary">نمایش شاگردان</button></div>
+  </form>
+  {% if courses %}<h2 class="mt-4">فهرست شاگردان</h2>{% for course, assessment_id in courses %}<p><a class="btn btn-outline-primary" href="{% url 'school:grade_entry' course.pk assessment_id %}">ورود نمرات {{ course.subject }} - صنف {{ course.classroom }} - {{ course.year }}</a></p>{% endfor %}{% endif %}
+</section>
+{% endblock %}
