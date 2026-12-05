@@ -49,8 +49,14 @@ def _parse_mark(value, maximum):
 
 @transaction.atomic
 def save_grades(user, course_id, assessment_id, values, revision, submit=False):
+    from .models import AnnualComponent, AnnualPolicy
+    annual_component = AnnualComponent.objects.filter(assessment_id=assessment_id).select_related('policy').first()
+    if annual_component:
+        AnnualPolicy.objects.select_for_update().get(pk=annual_component.policy_id)
     course = Course.objects.select_for_update().get(pk=course_id)
     _assigned(user, course)
+    if annual_component and (annual_component.subject_id != course.subject_id or annual_component.policy.year_id != course.year_id):
+        raise PermissionDenied('این بخش مربوط مضمون موظف نیست.')
     assessment = Assessment.objects.get(pk=assessment_id, year=course.year)
     sheet, _ = GradeSheet.objects.get_or_create(course=course, assessment=assessment)
     sheet = GradeSheet.objects.select_for_update().get(pk=sheet.pk)
@@ -92,6 +98,8 @@ def save_grades(user, course_id, assessment_id, values, revision, submit=False):
         grade = existing.get(enrollment_id)
         old = grade.marks if grade else None
         if grade is None:
+            if mark is None:
+                continue
             grade = Grade(
                 enrollment=roster[enrollment_id], course=course, assessment=assessment
             )
@@ -187,6 +195,9 @@ def calculate_result(courses, marks, assessment, policy):
 def publish_class(user, year_id, classroom_id, assessment_id):
     if not user.has_perm("school.publish_results"):
         raise PermissionDenied
+    from .models import AnnualComponent
+    if AnnualComponent.objects.filter(assessment_id=assessment_id).exists():
+        raise ValidationError('سنجهٔ سالانه فقط با اطلاع‌نامهٔ سالانه نشر می‌شود.')
     assessment = Assessment.objects.select_for_update().get(
         pk=assessment_id, year_id=year_id
     )
@@ -277,7 +288,7 @@ def publish_class(user, year_id, classroom_id, assessment_id):
     return len(prepared)
 
 
-def annual_result(enrollment):
+def legacy_annual_result(enrollment):
     assessments = list(Assessment.objects.filter(year=enrollment.year))
     publications = {
         p.assessment_id: p
@@ -346,6 +357,16 @@ def annual_result(enrollment):
         not policy.require_all_subjects or all(row["passed"] for row in rows)
     )
     return {"complete": True, "percentage": percentage, "passed": passed, "rows": rows}
+
+
+def annual_result(enrollment):
+    from .models import AnnualPolicy, AnnualPublication
+    if not AnnualPolicy.objects.filter(year_id=enrollment.year_id).exists():
+        return {'complete': False, 'missing': ['قواعد سالانه برای این سال ثبت نشده است']}
+    result = AnnualPublication.objects.filter(enrollment=enrollment, current=True).first()
+    if not result:
+        return {'complete': False, 'missing': ['نتیجهٔ سالانه هنوز نشر نشده است']}
+    return {'complete': True, 'percentage': result.payload['percentage'], 'passed': result.payload['passed'], 'rows': result.payload['rows']}
 
 
 @transaction.atomic

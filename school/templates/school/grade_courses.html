@@ -2,6 +2,9 @@
 {% block content %}
 <section class="page-panel">
   <h1>ورود نمرات</h1>
+  <h2>نمرات سالانهٔ مضامین موظف</h2>
+  {% for course in annual_courses %}<p><a href="{% url 'school:annual_grade_entry' course.pk %}">{{ course.subject }} — {{ course.classroom }} — {{ course.year }}</a></p>{% empty %}<p>مضمون موظف دارای قواعد سالانه موجود نیست.</p>{% endfor %}
+  <h2>نمرات امتحانات قبلی</h2>
   <form method="get" class="row g-3">
     <div class="col-md-4"><label for="subject">مضمون</label><select id="subject" name="subject" class="form-control" required><option value="">انتخاب مضمون</option>{% for item in subjects %}<option value="{{ item.pk }}" {% if selected_subject == item.pk|stringformat:'s' %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
     <div class="col-md-4"><label for="classroom">صنف / شعبه</label><select id="classroom" name="classroom" class="form-control" required><option value="">انتخاب صنف</option>{% for item in classrooms %}<option value="{{ item.pk }}" {% if selected_class == item.pk|stringformat:'s' %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>

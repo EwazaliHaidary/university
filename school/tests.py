@@ -27,6 +27,7 @@ from .models import (
 )
 from .services import (
     annual_result,
+    legacy_annual_result,
     promote_students,
     publish_class,
     reopen_sheet,
@@ -310,7 +311,8 @@ class GradeSecurityTests(TestCase):
         publication = ResultPublication.objects.get()
         self.assertEqual(publication.payload["percentage"], "49.00")
         self.assertFalse(publication.payload["passed"])
-        result = annual_result(self.enrollment)
+        self.assertFalse(annual_result(self.enrollment)['complete'])
+        result = legacy_annual_result(self.enrollment)
         self.assertTrue(result["complete"])
         self.assertEqual(result["percentage"], Decimal("49.00"))
         self.assertFalse(result["passed"])

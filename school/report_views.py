@@ -7,8 +7,8 @@ from django.http import FileResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 
-from .models import AcademicYear, Assessment, Classroom, Enrollment, ResultPublication
-from .pdf import build_report_pdf, shamsi
+from .models import AcademicYear, Assessment, Classroom, Enrollment, ResultPublication, AnnualPublication
+from .pdf import build_report_pdf, build_annual_report_pdf, shamsi
 from .permissions import can_view_report
 
 
@@ -17,7 +17,7 @@ class ReportFilterForm(forms.Form):
         label="سال تعلیمی", queryset=AcademicYear.objects.all()
     )
     assessment = forms.ModelChoiceField(
-        label="امتحان", queryset=Assessment.objects.select_related("year")
+        label="امتحان", queryset=Assessment.objects.filter(annual_component__isnull=True).select_related("year")
     )
     classroom = forms.ModelChoiceField(
         label="صنف", queryset=Classroom.objects.all(), required=False
@@ -171,5 +171,72 @@ def report_history(request, pk):
     return render(
         request,
         "school/report_history.html",
-        {"enrollment": enrollment, "publications": publications},
+        {"enrollment": enrollment, "publications": publications, 'annual_publications': AnnualPublication.objects.filter(enrollment=enrollment).order_by('-version')},
     )
+
+
+class AnnualReportFilterForm(forms.Form):
+    year = forms.ModelChoiceField(label='سال تعلیمی', queryset=AcademicYear.objects.all())
+    classroom = forms.ModelChoiceField(label='صنف و شعبه', queryset=Classroom.objects.all())
+    section = forms.CharField(label='شعبه (اختیاری)', required=False, max_length=20)
+
+
+def _annual_publication(request, pk):
+    publication = get_object_or_404(AnnualPublication.objects.select_related('enrollment__student', 'enrollment__classroom', 'enrollment__year'), pk=pk)
+    if not can_view_report(request.user, publication):
+        raise PermissionDenied
+    if not publication.current and not request.user.has_perm('school.publish_results'):
+        raise PermissionDenied
+    return publication
+
+
+def _annual_results(data):
+    results = AnnualPublication.objects.filter(current=True, enrollment__year=data['year'], enrollment__classroom=data['classroom'])
+    if data.get('section'):
+        results = results.filter(enrollment__classroom__section=data['section'])
+    return results.order_by('enrollment__student__name', 'pk')
+
+
+@login_required
+def annual_report_card(request, pk):
+    publication = _annual_publication(request, pk)
+    response = render(request, 'school/annual_report.html', {'publication': publication, 'report': publication.payload, 'report_date': shamsi(publication.published_at)})
+    response['Cache-Control'] = 'private, no-store'
+    return response
+
+
+@login_required
+def annual_report_pdf(request, pk):
+    publication = _annual_publication(request, pk)
+    filename = f'annual-{_safe_name(publication.payload.get("student", {}).get("admission_number", pk))}-v{publication.version}.pdf'
+    response = FileResponse(build_annual_report_pdf([publication]), content_type='application/pdf', filename=filename, as_attachment=request.GET.get('download') == '1')
+    response['Cache-Control'] = 'private, no-store'
+    return response
+
+
+@login_required
+@permission_required('school.publish_results', raise_exception=True)
+def annual_bulk_reports(request):
+    form = AnnualReportFilterForm(request.GET or None)
+    results, count = AnnualPublication.objects.none(), None
+    if form.is_bound and form.is_valid():
+        results = _annual_results(form.cleaned_data)
+        count = results.count()
+    response = render(request, 'school/annual_bulk_reports.html', {'form': form, 'results': results[:100], 'count': count,
+        'pdf_url': reverse('school:annual_bulk_report_pdf') + '?' + request.GET.urlencode()})
+    response['Cache-Control'] = 'private, no-store'
+    return response
+
+
+@login_required
+@permission_required('school.publish_results', raise_exception=True)
+def annual_bulk_report_pdf(request):
+    form = AnnualReportFilterForm(request.GET)
+    if not form.is_valid():
+        return render(request, 'school/annual_bulk_reports.html', {'form': form}, status=400)
+    results = _annual_results(form.cleaned_data)
+    if not results.exists():
+        return HttpResponseBadRequest('اطلاع‌نامهٔ سالانه برای این صنف موجود نیست.')
+    response = FileResponse(build_annual_report_pdf(results.iterator(chunk_size=100)), content_type='application/pdf', filename='annual-reports.pdf', as_attachment=request.GET.get('download') == '1')
+    response['Cache-Control'] = 'private, no-store'
+    return response

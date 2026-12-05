@@ -6,4 +6,5 @@
 <div class="table-responsive"><table class="table"><thead><tr><th>امتحان</th><th>نسخه</th><th>نشرکننده</th><th>وضعیت</th><th>مشاهده</th></tr></thead><tbody>
 {% for publication in publications %}<tr><td>{{ publication.assessment }}</td><td>{{ publication.version }}</td><td>{{ publication.published_by }}</td><td>{% if publication.current %}جاری{% else %}تاریخی{% endif %}</td><td><a href="{% url 'school:report_card' publication.pk %}">اطلاع‌نامه</a></td></tr>{% empty %}<tr><td colspan="5">هنوز اطلاع‌نامه‌ای نشر نشده است.</td></tr>{% endfor %}
 </tbody></table></div>
+<h2>نسخه‌های سالانه</h2><ul>{% for item in annual_publications %}<li>نسخه {{ item.version }} — {{ item.published_by }} — {% if item.current %}جاری{% else %}تاریخی{% endif %}{% if item.correction_reason %} — {{ item.correction_reason }}{% endif %} — <a href="{% url 'school:annual_report_card' item.pk %}">مشاهده</a></li>{% empty %}<li>اطلاع‌نامهٔ سالانه‌ای نشر نشده است.</li>{% endfor %}</ul>
 {% endblock %}

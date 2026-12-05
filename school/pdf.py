@@ -1,6 +1,9 @@
 """Published report cards with an embedded Dari font."""
 
 from pathlib import Path
+import base64
+import io
+from decimal import Decimal
 from tempfile import SpooledTemporaryFile
 
 import arabic_reshaper
@@ -79,7 +82,13 @@ def _center(pdf, value, x, y, size=12, color=INK):
     pdf.drawCentredString(x, y, rtl(value))
 
 
-def _logo(pdf, logo):
+def _logo(pdf, logo, logo_data=''):
+    if logo_data:
+        try:
+            pdf.drawImage(ImageReader(io.BytesIO(base64.b64decode(logo_data, validate=True))), MARGIN, PAGE_HEIGHT - 103, 58, 58, preserveAspectRatio=True, anchor='c', mask='auto')
+        except (ValueError, OSError):
+            pass
+        return
     if not logo:
         return
     media_root = Path(settings.MEDIA_ROOT).resolve()
@@ -108,9 +117,9 @@ def _header(pdf, publication, continuation=False):
     pdf.setStrokeColor(INK)
     pdf.setLineWidth(2)
     pdf.line(MARGIN, PAGE_HEIGHT - 35, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 35)
-    _logo(pdf, school.get("logo"))
+    _logo(pdf, school.get("logo"), school.get('logo_data', ''))
     _center(pdf, school.get("name", "مکتب"), PAGE_WIDTH / 2 + 20, PAGE_HEIGHT - 69, 21)
-    title = "اطلاع‌نامهٔ نتایج امتحان" + (" - ادامه" if continuation else "")
+    title = ('اطلاع‌نامهٔ نتایج سالانه' if data.get('report_type') == 'annual' else 'اطلاع‌نامهٔ نتایج امتحان') + (" - ادامه" if continuation else "")
     _center(pdf, title, PAGE_WIDTH / 2 + 20, PAGE_HEIGHT - 96, 15)
     contact = " - ".join(
         str(school.get(key, "")) for key in ("address", "phone") if school.get(key)
@@ -144,7 +153,10 @@ def _header(pdf, publication, continuation=False):
     pdf.drawRightString(
         PAGE_WIDTH - MARGIN - 75, y, str(student.get("admission_number", ""))
     )
-    _right(pdf, f"نسخهٔ نشر: {publication.version}", PAGE_WIDTH / 2 - 8, y)
+    version_label = f"نسخهٔ نشر: {publication.version}"
+    if data.get('report_type') == 'annual':
+        version_label += f" · قواعد: {data.get('policy', {}).get('version', '')}"
+    _right(pdf, version_label, PAGE_WIDTH / 2 - 8, y)
     return y - 27
 
 
@@ -274,6 +286,102 @@ def build_report_pdf(publications, title="School report cards"):
             count += 1
         if not count:
             raise ValueError("No published results selected.")
+        pdf.save()
+        stream.seek(0)
+        return stream
+    except Exception:
+        stream.close()
+        raise
+
+
+def _annual_table_header(pdf, y):
+    pdf.setFillColor(INK)
+    pdf.rect(MARGIN, y - 28, PAGE_WIDTH - MARGIN * 2, 28, fill=1, stroke=0)
+    for label, x in (('نتیجه', 67), ('مجموع', 120), ('خانگی', 174), ('صنفی', 230), ('سالانه', 286), ('وسط سال', 342), ('مضمون', 477)):
+        _center(pdf, label, x, y - 19, 9, colors.white)
+    return y - 28
+
+
+def _annual_report(pdf, publication):
+    page = 1
+    y = _annual_table_header(pdf, _header(pdf, publication))
+    for index, row in enumerate(publication.payload.get('rows', [])):
+        subject_lines = _lines(row.get('subject', ''), 150, 10)
+        offset = 0
+        while offset < len(subject_lines):
+            available = max(0, int((y - 112) // 17) - 1)
+            if available < 1:
+                _footer(pdf, publication, page)
+                pdf.showPage()
+                page += 1
+                y = _annual_table_header(pdf, _header(pdf, publication, True))
+                continue
+            part = subject_lines[offset:offset + available]
+            height = max(32, len(part) * 17 + 12)
+            pdf.setFillColor(LIGHT if index % 2 == 0 else colors.white)
+            pdf.rect(MARGIN, y - height, PAGE_WIDTH - MARGIN * 2, height, fill=1, stroke=0)
+            for line_index, line in enumerate(part):
+                _right(pdf, line, PAGE_WIDTH - MARGIN - 8, y - 21 - line_index * 17, 10)
+            if offset == 0:
+                values = {item['key']: item for item in row['components']}
+                for key, x in (('midyear', 342), ('annual', 286), ('activity', 230), ('homework', 174)):
+                    item = values[key]
+                    mark = format(Decimal(str(item['mark'])).normalize(), 'f')
+                    cap = format(Decimal(str(item['maximum'])).normalize(), 'f')
+                    pdf.setFont('Helvetica', 8)
+                    pdf.setFillColor(INK)
+                    pdf.drawCentredString(x, y - 21, f'{mark}/{cap}')
+                pdf.setFont('Helvetica', 9)
+                pdf.drawCentredString(120, y - 21, format(Decimal(str(row['total'])).normalize(), 'f'))
+                _center(pdf, 'کامیاب' if row['passed'] else 'ناکام', 67, y - 21, 9)
+            y -= height
+            offset += len(part)
+    if y < 275:
+        _footer(pdf, publication, page)
+        pdf.showPage()
+        page += 1
+        y = _header(pdf, publication, True)
+    data = publication.payload
+    attendance = data['attendance']
+    y -= 27
+    _right(pdf, f"مجموع نمرات: {data['total']} از {data['maximum']}", PAGE_WIDTH - MARGIN, y, 12)
+    _right(pdf, f"فیصدی عمومی: {data['percentage']}", PAGE_WIDTH / 2 - 8, y, 12)
+    y -= 26
+    _right(pdf, 'نتیجهٔ عمومی: ' + ('کامیاب' if data['passed'] else 'ناکام'), PAGE_WIDTH - MARGIN, y, 13)
+    y -= 26
+    _right(pdf, 'فیصدی گرد شده؛ کامیابی بر اساس مقدار دقیق است.', PAGE_WIDTH - MARGIN, y, 9, MUTED)
+    y -= 22
+    _right(pdf, f"حاضر: {attendance['present']}   غایب: {attendance['absent']}", PAGE_WIDTH - MARGIN, y, 11)
+    _right(pdf, f"ناوقت: {attendance['late']}   رخصت: {attendance['excused']}", PAGE_WIDTH / 2 - 8, y, 11)
+    for line in _lines(data.get('school', {}).get('print_details', ''), PAGE_WIDTH - MARGIN * 2, 10):
+        if y < 160:
+            _footer(pdf, publication, page)
+            pdf.showPage()
+            page += 1
+            y = _header(pdf, publication, True)
+        y -= 20
+        _right(pdf, line, PAGE_WIDTH - MARGIN, y, 10, MUTED)
+    y -= 58
+    for center, label in ((132, 'امضای معلم صنف'), (298, 'مهر مکتب'), (464, 'امضای مدیریت')):
+        pdf.line(center - 57, y, center + 57, y)
+        _center(pdf, label, center, y - 23, 10)
+    _footer(pdf, publication, page)
+    pdf.showPage()
+
+
+def build_annual_report_pdf(publications, title='Annual school report cards'):
+    register_font()
+    stream = SpooledTemporaryFile(max_size=4 * 1024 * 1024, mode='w+b')
+    try:
+        pdf = canvas.Canvas(stream, pagesize=A4, pageCompression=1)
+        pdf.setTitle(title)
+        pdf.setAuthor('School Management System')
+        count = 0
+        for publication in publications:
+            _annual_report(pdf, publication)
+            count += 1
+        if not count:
+            raise ValueError('No annual results selected.')
         pdf.save()
         stream.seek(0)
         return stream

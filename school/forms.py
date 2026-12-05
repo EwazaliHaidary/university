@@ -63,7 +63,7 @@ class FilterForm(forms.Form):
         label="صنف و شعبه", queryset=Classroom.objects.all()
     )
     assessment = forms.ModelChoiceField(
-        label="امتحان", queryset=Assessment.objects.all(), required=False
+        label="امتحان", queryset=Assessment.objects.filter(annual_component__isnull=True), required=False
     )
 
     def clean(self):

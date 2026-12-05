@@ -289,6 +289,11 @@ class Assessment(ValidatedModel):
                 raise ValidationError("پس از ورود نمره، قواعد امتحان قفل می‌شود.")
 
     def __str__(self):
+        if self.pk:
+            component = getattr(self, 'annual_component', None)
+            if component:
+                label = dict((key, label) for key, label, _ in ANNUAL_COMPONENTS).get(component.key, component.key)
+                return f'{self.year} / {component.subject} / {label}'
         return f"{self.year} / {self.name}"
 
 
@@ -322,7 +327,7 @@ class GradeSheet(ValidatedModel):
             raise ValidationError("سال مضمون و امتحان یکسان نیست.")
 
     def __str__(self):
-        return f"{self.course} / {self.assessment.name}"
+        return f"{self.course} / {self.assessment}"
 
     def delete(self, *args, **kwargs):
         raise ValidationError("جدول نمرات تاریخی حذف نمی‌شود.")
@@ -541,11 +546,13 @@ class AnnualPolicy(AnnualLimits):
         super().clean()
         if self.overall_pass is not None and not 0 <= self.overall_pass <= 100:
             raise ValidationError({'overall_pass': 'فیصدی باید بین صفر و ۱۰۰ باشد.'})
-        if self.pk and Grade.objects.filter(assessment__annual_component__policy_id=self.pk, marks__isnull=False).exists():
+        if self.pk and Grade.objects.filter(assessment__annual_component__policy_id=self.pk).exists():
             old = type(self).objects.get(pk=self.pk)
             fields = ['year_id', 'midyear_max', 'annual_max', 'activity_max', 'homework_max', 'subject_pass', 'overall_pass', 'require_all_subjects']
             if any(getattr(old, field) != getattr(self, field) for field in fields):
                 raise ValidationError('پس از ثبت نمره، قواعد این سال قفل است؛ برای سال بعد قواعد تازه بسازید.')
+        if self.pk and type(self).objects.get(pk=self.pk).year_id != self.year_id:
+            raise ValidationError('سال قواعد موجود تغییر نمی‌کند.')
 
     def save(self, *args, **kwargs):
         if not getattr(self, '_authorized_policy', False):
@@ -569,7 +576,7 @@ class AnnualSubjectRule(AnnualLimits):
 
     def clean(self):
         super().clean()
-        if self.policy_id and Grade.objects.filter(assessment__annual_component__policy_id=self.policy_id, marks__isnull=False).exists():
+        if self.policy_id and Grade.objects.filter(assessment__annual_component__policy_id=self.policy_id).exists():
             if not self.pk:
                 raise ValidationError('پس از ثبت نمره، قواعد این سال قفل است.')
             old = type(self).objects.get(pk=self.pk)
@@ -596,6 +603,23 @@ class AnnualComponent(models.Model):
         constraints = [models.UniqueConstraint(fields=['policy', 'subject', 'key'], name='school_annual_component_key')]
 
 
+class AnnualPublicationQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError('نسخهٔ سالانه قابل تغییر نیست.')
+
+    def delete(self):
+        raise ValidationError('نسخهٔ سالانه حذف نمی‌شود.')
+
+    def bulk_update(self, *args, **kwargs):
+        raise ValidationError('نسخهٔ سالانه قابل تغییر نیست.')
+
+    def bulk_create(self, *args, **kwargs):
+        raise ValidationError('نسخهٔ سالانه فقط از مسیر نشر ثبت می‌شود.')
+
+    def _supersede(self):
+        return super().update(current=False)
+
+
 class AnnualPublication(models.Model):
     enrollment = models.ForeignKey(Enrollment, on_delete=models.PROTECT, related_name='annual_publications')
     version = models.PositiveIntegerField()
@@ -604,6 +628,7 @@ class AnnualPublication(models.Model):
     published_at = models.DateTimeField(auto_now_add=True)
     correction_reason = models.TextField(blank=True)
     current = models.BooleanField(default=True)
+    objects = AnnualPublicationQuerySet.as_manager()
 
     class Meta:
         constraints = [
